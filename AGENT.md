@@ -27,14 +27,16 @@ Success criteria: users can discover work and professionals, enter a contract, r
 
 ### Selected stack
 
-- **Next.js (App Router) + TypeScript** for the web application and server routes.
-- **Supabase (Postgres, Auth, Storage)** for managed data, identity, and portfolio uploads.
-- **Vitest** for unit/integration tests; Playwright may be added for critical end-to-end flows.
-- **Docker** for reproducible local/CI builds; **GitHub Actions** for lint, typecheck, tests, and build.
-- **TRON payment adapter** behind a provider interface. Start with testnet and read-only transaction verification. Support multiple explicitly allowlisted TRC-20 assets; exact assets and provider remain owner decisions.
-- Deploy target is undecided. No hosting, secrets, paid services, migrations to hosted databases, or production deployment without owner approval.
+- **Frontend:** Next.js + TypeScript, configured for static export and hosted on **GitHub Pages**. Browser code calls the backend API; it must not contain database credentials or privileged secrets.
+- **Backend:** TypeScript API service on **Render** (Hono on Node.js is the planned lightweight choice), responsible for authorization, marketplace workflows, fee calculations, and payment verification.
+- **Database:** **Neon Postgres**, accessed only from the backend using a pooled connection string. Use Drizzle ORM and versioned SQL migrations.
+- **Authentication:** Better Auth hosted with the backend and backed by Neon Postgres; session cookies/CORS/CSRF settings must be configured for the chosen frontend and API origins.
+- **Files:** defer portfolio file storage until T-04; select an S3-compatible service with private upload policies rather than storing arbitrary files in Postgres.
+- **Tests:** Vitest for unit/integration tests; Playwright for critical end-to-end flows when the app scaffold exists.
+- **CI:** GitHub Actions for lint, typecheck, tests, and build. Docker for the Render API service.
+- **Payments:** TRON adapter behind a provider interface. Start on testnet with read-only transaction verification and explicitly allowlisted TRC-20 assets; exact assets and provider remain owner decisions.
 
-Rejected alternatives: a separate NestJS backend would add another runtime before the MVP needs it; a bespoke self-hosted Postgres/auth stack adds operational burden versus managed Supabase.
+Rejected alternatives: Supabase would duplicate the chosen Neon database; Vercel/Netlify would replace the user's requested GitHub Pages frontend; a monolithic Next.js server deployment would not fit static GitHub Pages hosting.
 
 ### Payment and fee policy (initial product defaults)
 
@@ -51,6 +53,16 @@ Rejected alternatives: a separate NestJS backend would add another runtime befor
 `profiles`: user identity, role capabilities, public profile and status; `skills`: normalized skill catalog and profile links; `jobs`: client-owned job listings; `proposals`: freelancer applications; `contracts`: accepted proposal, parties, amount, asset, lifecycle; `payment_intents`: expected payment, chain, asset, recipient, amount and expiry; `chain_transactions`: verified transaction facts and idempotency key; `fee_ledger`: immutable per-party fee assessment and status; `reviews`: contract-linked feedback; `audit_events`: security-relevant state changes.
 
 Use database constraints, row-level security, and server-side authorization. Never trust client-supplied role, amount, fee, owner, or payment status.
+
+### Deployment topology
+
+`Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postgres`.
+
+- GitHub Pages publishes the generated static export from the frontend build. Client-side routes must support static hosting (no Next.js server runtime, server actions, or request-time SSR).
+- Render hosts the API as a web service; bind to the Render-provided `PORT` and expose a health endpoint. Add explicit CORS allowlisting for the GitHub Pages origin and configured custom domain.
+- Neon is the only application database. Keep the pooled `DATABASE_URL` in Render secrets, never in GitHub Pages variables or browser bundles. Use separate Neon branches for development/test and production when provisioned.
+- Keep frontend and API base URLs configurable at build time. Do not put secret values in GitHub Actions artifacts or public Pages configuration.
+- Add `render.yaml` and GitHub Pages Actions deployment workflow after the app structure and commands exist (T-02); do not provision or deploy any services without owner approval.
 
 ## 4. Setup & commands
 
@@ -98,15 +110,15 @@ A task is done only when lint, typecheck, tests, build, and CI pass; acceptance 
 - **Description:** Establish the project coordination files, repository conventions, baseline README, environment template, Docker baseline, and CI workflow.
 - **Accept:** Required root docs exist; no secrets are present; CI runs lint, typecheck, tests, and build on pull requests; documented commands match package scripts; PR is open and checks are green.
 
-### T-02 — Scaffold Next.js application
+### T-02 — Scaffold static frontend and Render API
 - **Status:** Planned
-- **Description:** Create strict TypeScript Next.js app shell, responsive layout, lint/test tooling, and Docker build.
-- **Accept:** App starts locally; lint, typecheck, tests, and production build pass; basic responsive homepage renders.
+- **Description:** Create a static-exportable Next.js TypeScript frontend for GitHub Pages and a TypeScript API service for Render, with shared types, lint/test tooling, and Docker support for the API.
+- **Accept:** Frontend static export succeeds; API starts and exposes health endpoint; CORS is origin-allowlisted; lint, typecheck, tests, and builds pass; no secrets are exposed.
 
-### T-03 — Supabase schema and access control
+### T-03 — Neon schema and access control
 - **Status:** Planned
-- **Description:** Define profiles, skills, jobs, proposals, contracts, reviews, and audit schema with RLS policies.
-- **Accept:** Local migrations and policy tests cover ownership and role boundaries; no hosted migration is applied.
+- **Description:** Define profiles, skills, jobs, proposals, contracts, reviews, and audit schema in Neon with server-enforced authorization and database constraints.
+- **Accept:** Local migrations and authorization tests cover ownership and role boundaries; no hosted migration is applied.
 
 ### T-04 — Authentication and user profiles
 - **Status:** Planned
