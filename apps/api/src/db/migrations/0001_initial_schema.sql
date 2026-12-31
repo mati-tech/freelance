@@ -183,12 +183,12 @@ AS $$ SELECT coalesce(current_setting('app.is_admin', true), 'false') = 'true' $
 
 CREATE FUNCTION app_is_service() RETURNS boolean
 LANGUAGE sql STABLE
-AS $ SELECT coalesce(current_setting('app.is_service', true), 'false') = 'true' $;
+AS $$ SELECT coalesce(current_setting('app.is_service', true), 'false') = 'true' $$;
 
 CREATE FUNCTION app_current_profile_kind() RETURNS profile_kind
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $ SELECT kind FROM profiles WHERE user_id = app_current_user_id() LIMIT 1 $;
+AS $$ SELECT kind FROM profiles WHERE user_id = app_current_user_id() LIMIT 1 $$;
 
 -- SECURITY DEFINER avoids recursive profile RLS evaluation. The API must set
 -- app.user_id only after authenticating the request; clients never connect to Postgres.
