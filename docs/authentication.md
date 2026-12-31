@@ -34,8 +34,9 @@ See `.env.example`, `apps/api/.env.example`, and `apps/web/.env.example`.
 1. Start a disposable PostgreSQL 17 database.
 2. Apply migrations `0001_initial_schema.sql`, `0002_harden_trusted_context.sql`, and `0003_better_auth.sql` using a migration-owner connection.
 3. Copy `apps/api/.env.example` to `apps/api/.env`, set a random `BETTER_AUTH_SECRET` of at least 32 characters, and set `DATABASE_URL` to the local database.
-4. Copy `apps/web/.env.example` to `apps/web/.env.local`.
-5. Run `npm run dev:api` and `npm run dev` from the repository root.
+4. In the disposable database, run `apps/api/src/db/tests/roles.setup.sql` to create the restricted runtime/auth/service test roles and grants.
+5. Copy `apps/web/.env.example` to `apps/web/.env.local`.
+6. Run `npm run dev:api` and `npm run dev` from the repository root.
 
 ## Cookie and domain requirements
 Local development uses `http://localhost:3000` for the frontend and `http://localhost:4000` for the API. Browser requests include credentials.
