@@ -143,7 +143,7 @@ export default function MyJobsPage() {
                   <p>{proposal.cover_letter}</p><b>{(Number(proposal.proposed_amount_minor) / 100).toLocaleString(undefined, { style: "currency", currency: proposal.currency.trim() })}</b></div>
                 {["submitted", "shortlisted"].includes(proposal.status) && <div className="proposal-actions">
                   {proposal.status === "submitted" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "shortlisted")}>Shortlist</button>}
-                  <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "accepted")}>Accept</button>
+                  {job.status === "published" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "accepted")}>Accept</button>}
                   <button className="text-button text-danger" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "rejected")}>Decline</button>
                 </div>}
               </div>)}</div>}
