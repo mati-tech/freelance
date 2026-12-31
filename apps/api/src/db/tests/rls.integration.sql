@@ -45,7 +45,7 @@ INSERT INTO jobs (id, client_profile_id, title, description, status) VALUES
 -- Admin-only dashboard functions return aggregates and a minimal audit projection.
 SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000003', true);
-DO $
+DO $admin_dashboard$
 DECLARE
   overview jsonb;
 BEGIN
@@ -55,7 +55,7 @@ BEGIN
   END IF;
   PERFORM * FROM app_admin_recent_audit_events(10);
 END
-$;
+$admin_dashboard$;
 RESET ROLE;
 
 SET LOCAL ROLE freelance_app_runtime;
