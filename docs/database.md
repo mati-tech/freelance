@@ -1,31 +1,46 @@
-# Database schema and access control (T-03)
+# Database schema and access control (T-03 / T-04 prerequisite)
 
 ## Scope
-The initial versioned PostgreSQL migration defines profiles, skills, jobs, proposals, contracts, payment intents, observed chain transactions, the per-side fee ledger, reviews, and audit events. It enables row-level security (RLS) on all 11 application tables and adds initial constraints, indexes, and policies.
+The versioned PostgreSQL migrations define the marketplace tables, indexes, constraints, and initial row-level security (RLS) policies. Migration `0001` creates the 11 marketplace tables; migration `0002` adds a private admin allowlist and hardens the trusted-service check.
 
-This is a schema foundation, not a complete authorization implementation. It does not create a hosted Neon project, configure production roles/grants, or run against any remote database. It does not implement payment verification, custody, or escrow.
+This is a schema and authorization foundation, not a complete application security implementation. It does not create a hosted Neon project, configure production roles/grants, or run against any remote database. It does not implement payment verification, custody, or escrow.
 
 ## Validation
-Pull-request CI starts an ephemeral PostgreSQL 17 service, applies the migration, and asserts that all 11 application tables have RLS enabled. Vitest also checks selected migration invariants. These checks prove that the migration parses/applies in the CI database; they do not yet constitute behavioral proof of every RLS policy.
+Pull-request CI starts an ephemeral PostgreSQL 17 service, applies both migrations, verifies RLS is enabled on all 12 application tables, and runs `apps/api/src/db/tests/rls.integration.sql` as restricted non-owner roles.
 
-Before authenticated database operations are exposed, add behavioral integration tests using a restricted, non-owner role without `BYPASSRLS`. Test cross-user isolation, client/freelancer role gates, service-only writes, admin access, and request-context reset on pooled connections.
+The behavioral test verifies:
+- a runtime role sees its own profile and public profiles, but not another user's private profile;
+- the runtime role cannot insert a profile for another user;
+- setting `app.is_admin` or `app.is_service` custom settings does not grant those privileges;
+- the dedicated `freelance_service` database role is recognized as the trusted service;
+- admin access is based on the private `app_admin_users` allowlist, not a caller-controlled flag.
+
+These tests cover core policy paths, not every possible operation. Expand them as new tables and endpoints are introduced.
 
 ## Apply locally
 Use a disposable local PostgreSQL database only:
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0001_initial_schema.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0002_harden_trusted_context.sql
 ```
 
-Do not point this command at production. Production migrations require a separately reviewed release plan and explicit owner approval.
+Run the behavioral test only in a disposable database where the executing role can create the two test roles:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/tests/rls.integration.sql
+```
+
+Do not point these commands at production. Production migrations require a separately reviewed release plan and explicit owner approval.
 
 ## Identity and RLS contract
 - The browser never connects directly to Postgres. All database access goes through the API.
-- After authenticating a request, the API must set transaction-local `app.user_id` to the verified auth subject before querying user-scoped rows.
-- Trusted internal workflows may set transaction-local `app.is_service=true` only inside server-controlled code paths. Never accept these settings from request input or expose a general-purpose endpoint that can set them.
-- Admin-only paths may set transaction-local `app.is_admin=true` only after server-side role verification.
-- The API database role must not own the tables and must not have `BYPASSRLS`. Use a separate migration-owner role.
-- Use transaction-local settings (`SET LOCAL` or `set_config(..., true)`) inside a transaction; do not leak one request's identity through a pooled connection.
+- After authenticating a request, the API must set transaction-local `app.user_id` to the verified auth subject before querying user-scoped rows. Never derive it from request input.
+- `app_is_admin()` reads the private `app_admin_users` allowlist through a fixed-search-path SECURITY DEFINER function. The allowlist has RLS enabled and no end-user policies; manage it only through reviewed privileged operations.
+- `app_is_service()` checks the effective PostgreSQL role name (`current_user = 'freelance_service'`). A custom setting such as `app.is_service=true` is not trusted.
+- Run trusted service writes through a dedicated `freelance_service` database role. Keep its credentials server-side and use it only in narrow service-controlled transactions. The normal runtime role must not be a member of this role unless a specific server-controlled operation explicitly assumes it.
+- The API database role must not own application tables and must not have `BYPASSRLS`. Use a separate migration-owner role.
+- Use transaction-local identity settings (`SET LOCAL` or `set_config(..., true)`) inside a transaction; do not leak one request's identity through a pooled connection.
 - Ensure all application queries execute within the transaction that sets the request context. Clear/reset context safely on transaction completion.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or field-level update allowlists.
 
@@ -34,15 +49,15 @@ Do not point this command at production. Production migrations require a separat
 - API handlers must use strict request schemas and explicit mutable-field allowlists. Never accept client-controlled ownership IDs, role/kind changes, privileged statuses, fee amounts, payment status, chain-verification results, or audit metadata as ordinary profile/job/proposal updates.
 - Contract, payment-intent, chain-transaction, and fee-ledger writes must remain inside dedicated trusted service operations.
 - Review security-definer functions, their search paths, ownership, and EXECUTE grants before production use.
-- The migration currently defines policies but does not establish a production role/grant model. Do not assume a generic database login is safely restricted merely because RLS is enabled.
+- The migrations do not provision production database roles or grants. Create and test those separately; do not assume a generic database login is safely restricted merely because RLS is enabled.
 
 ## Important invariants
 - One proposal per freelancer per job and one contract per accepted proposal.
 - Contract parties must be different profiles.
 - Reviews are one per reviewer per completed contract and ratings are 1–5.
-- Fee ledger has one row per contract side; initial rate is 300 basis points (3%). Fee base and rounding are intentionally not calculated by this migration.
+- Fee ledger has one row per contract side; initial rate is 300 basis points (3%). Fee base and rounding are intentionally not calculated by the migration.
 - Chain observations are idempotent on network + transaction hash + event index.
 - Token allowlisting, confirmation thresholds, wallet configuration, and live payment acceptance are not implemented here.
 
 ## Next
-T-04 must define the Better Auth identity mapping and session-to-`app.user_id` adapter, with transaction-scoped context and restricted database-role tests, before exposing user-scoped database operations. T-07 must add a reviewed transaction verifier and explicit token allowlist; never trust a transaction hash supplied by the browser.
+T-04 must implement Better Auth on the API, map its verified user ID to transaction-local `app.user_id`, and use a restricted runtime role plus a separate service role. Profile routes must have strict input schemas and field-level allowlists. T-07 must add a reviewed transaction verifier and explicit token allowlist; never trust a transaction hash supplied by the browser.

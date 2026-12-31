@@ -12,7 +12,8 @@ Owner / approval authority: mati-tech
 | Repository foundation | Complete and merged | Coordination docs, CI |
 | Static frontend and Render API scaffold | Complete and merged (PR #2) | `apps/web`, `apps/api` |
 | Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
-| Authentication / profiles | Next task | T-04 |
+| RLS trusted-context hardening and behavioral tests | In review | Migration `0002`, `apps/api/src/db/tests` |
+| Authentication / profiles | Not started; depends on DB security gates | T-04 |
 | Jobs / proposals / contracts | Not started | T-05 / T-06 |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
@@ -22,8 +23,8 @@ Owner / approval authority: mati-tech
 - Backend: Hono + Node.js TypeScript API on Render; owns authentication, authorization, validation, and business logic.
 - Database: Neon Postgres, API-only pooled connection; versioned SQL migrations in `apps/api/src/db/migrations`.
 - Authentication: Better Auth is planned; cross-origin cookie, CSRF, and CORS design is required before T-04.
-- Tests: Vitest now; behavioral PostgreSQL/RLS tests and Playwright coverage should expand with the relevant features.
-- CI: GitHub Actions for lint, typecheck, tests, build, and disposable PostgreSQL migration validation. Docker for API.
+- Tests: Vitest plus disposable PostgreSQL/RLS integration tests; Playwright later.
+- CI: GitHub Actions for lint, typecheck, tests, build, and disposable PostgreSQL migration/security validation. Docker for API.
 - Payments: TRON testnet-first, server-verified, explicit TRC-20 allowlist.
 
 ## Product and fee policy
@@ -53,11 +54,12 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 
 ## Database and authorization rules
 - The browser never connects directly to Postgres. All queries go through the API.
-- Set `app.user_id`, `app.is_admin`, and `app.is_service` only from server-controlled code after authenticating and authorizing the request; never derive them from request fields.
-- Set identity/privilege context transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
-- The runtime API database role must be a non-owner role without `BYPASSRLS`; use a separate migration owner.
+- Set only transaction-local `app.user_id` after server-side authentication; never derive it from request input.
+- Never trust `app.is_admin` or `app.is_service` custom settings. Admin membership comes from the protected `app_admin_users` table; service writes require effective PostgreSQL role `freelance_service`.
+- Use separate, server-only credentials for the ordinary runtime and service database roles. The runtime role must not be a member of the service role, own tables, or have `BYPASSRLS`.
+- Set user identity transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or explicit field-level update allowlists.
-- Before exposing user data, add behavioral RLS tests using a restricted non-owner role and review all write policies, grants, and security-definer functions.
+- Expand behavioral RLS tests as policies and endpoints are added.
 
 ## Conventions and hard rules
 - One backlog task per branch and PR; conventional commits; strict TypeScript.
@@ -71,7 +73,8 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 ## Backlog
 - **T-01 — Project foundation:** Complete; merged.
 - **T-02 — Static frontend and Render API:** Complete; PR #2 merged.
-- **T-03 — Neon schema and access control:** Complete; PR #3 merged. Behavioral RLS/privilege tests and review of write-policy boundaries remain required before authenticated data access.
+- **T-03 — Neon schema and access control:** Complete; PR #3 merged.
+- **T-03a — Trusted database context hardening:** In review; replaces spoofable admin/service GUC checks and adds restricted-role behavioral tests.
 - **T-04 — Authentication and profiles:** Better Auth integration, secure session handling, profile editing, and transaction-scoped DB identity adapter.
 - **T-05 — Jobs and proposals:** Job creation/search and proposal lifecycle with server-side authorization.
 - **T-06 — Contracts and reputation:** Validated contract lifecycle and reviews.
