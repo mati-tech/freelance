@@ -140,11 +140,11 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
     const values = entries.map(([key, value]) =>
       key === "displayName" && typeof value === "string" ? value.trim() : value,
     );
-    const assignments = entries.map(([key], index) => `${allowed[key].column} = $${index + 1}`);
+    const assignments = entries.map(([key], index) => `${allowed[key]!.column} = $${index + 1}`);
     const profile = await withUserTransaction(pool, userId, async (client) => {
       const result = await client.query(
         `UPDATE profiles SET ${assignments.join(", ")}, updated_at = now()
-         WHERE user_id = app_current_profile_user_id()
+         WHERE user_id = app_current_user_id()
          RETURNING ${profileColumns}`,
         values,
       );
