@@ -12,8 +12,8 @@ Owner / approval authority: mati-tech
 | Repository foundation | Complete and merged | Coordination docs, CI |
 | Static frontend and Render API scaffold | Complete and merged (PR #2) | `apps/web`, `apps/api` |
 | Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
-| RLS trusted-context hardening and behavioral tests | In review | Migration `0002`, `apps/api/src/db/tests` |
-| Authentication / profiles | Not started; depends on DB security gates | T-04 |
+| RLS trusted-context hardening and behavioral tests | Complete and merged (PR #4) | Migration `0002`, `apps/api/src/db/tests` |
+| Authentication / profiles | Next task | T-04 |
 | Jobs / proposals / contracts | Not started | T-05 / T-06 |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
@@ -22,7 +22,7 @@ Owner / approval authority: mati-tech
 - Frontend: Next.js + TypeScript static export to GitHub Pages; no browser secrets.
 - Backend: Hono + Node.js TypeScript API on Render; owns authentication, authorization, validation, and business logic.
 - Database: Neon Postgres, API-only pooled connection; versioned SQL migrations in `apps/api/src/db/migrations`.
-- Authentication: Better Auth is planned; cross-origin cookie, CSRF, and CORS design is required before T-04.
+- Authentication: Better Auth is planned; cross-origin cookie, CSRF, and CORS design is required before production T-04 configuration.
 - Tests: Vitest plus disposable PostgreSQL/RLS integration tests; Playwright later.
 - CI: GitHub Actions for lint, typecheck, tests, build, and disposable PostgreSQL migration/security validation. Docker for API.
 - Payments: TRON testnet-first, server-verified, explicit TRC-20 allowlist.
@@ -56,7 +56,7 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 - The browser never connects directly to Postgres. All queries go through the API.
 - Set only transaction-local `app.user_id` after server-side authentication; never derive it from request input.
 - Never trust `app.is_admin` or `app.is_service` custom settings. Admin membership comes from the protected `app_admin_users` table; service writes require effective PostgreSQL role `freelance_service`.
-- Use separate, server-only credentials for the ordinary runtime and service database roles. The runtime role must not be a member of the service role, own tables, or have `BYPASSRLS`.
+- Use separate, server-only credentials for ordinary runtime and service database roles. The runtime role must not be a member of the service role, own tables, or have `BYPASSRLS`.
 - Set user identity transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or explicit field-level update allowlists.
 - Expand behavioral RLS tests as policies and endpoints are added.
@@ -74,7 +74,7 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-01 — Project foundation:** Complete; merged.
 - **T-02 — Static frontend and Render API:** Complete; PR #2 merged.
 - **T-03 — Neon schema and access control:** Complete; PR #3 merged.
-- **T-03a — Trusted database context hardening:** In review; replaces spoofable admin/service GUC checks and adds restricted-role behavioral tests.
+- **T-03a — Trusted database context hardening:** Complete; PR #4 merged. Expand RLS tests as new policies/endpoints are introduced.
 - **T-04 — Authentication and profiles:** Better Auth integration, secure session handling, profile editing, and transaction-scoped DB identity adapter.
 - **T-05 — Jobs and proposals:** Job creation/search and proposal lifecycle with server-side authorization.
 - **T-06 — Contracts and reputation:** Validated contract lifecycle and reviews.
