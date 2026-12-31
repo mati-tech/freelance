@@ -251,7 +251,7 @@ BEGIN
     RAISE EXCEPTION 'freelancer should retain access to a job they applied to after it is filled';
   END IF;
 END
-$;
+$$;
 
 RESET ROLE;
 SET LOCAL ROLE freelance_service;
