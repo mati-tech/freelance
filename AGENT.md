@@ -34,6 +34,7 @@ Owner / approval authority: mati-tech
 - Contract prices remain denominated in fiat (for example EUR or USD); they will not be crypto-denominated.
 - Each party's 3% fee is first calculated in the contract's fiat currency, then converted into an approved stablecoin when the fee quote/invoice is created.
 - Fee base, fiat/token rounding, exchange-rate source, quote expiry, payment timing, exact supported assets, and confirmation thresholds remain to be explicitly specified before invoices are implemented.
+- `apps/api/src/fee-math.ts` provides integer-only fee calculation and rational-rate conversion primitives. Rounding is an explicit required argument; do not introduce defaults until the owner approves a convention.
 - Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
 
 ## Contract lifecycle
