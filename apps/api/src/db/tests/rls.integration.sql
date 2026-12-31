@@ -254,6 +254,155 @@ END
 $$;
 
 RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
+
+DO $
+DECLARE
+  created_contract_id uuid;
+  contract_status text;
+BEGIN
+  SELECT (app_create_contract_from_accepted_proposal(id)).id
+    INTO created_contract_id
+    FROM proposals
+    WHERE job_id = '30000000-0000-4000-8000-000000000001'
+      AND freelancer_profile_id = '10000000-0000-4000-8000-000000000002'
+      AND status = 'accepted';
+
+  IF created_contract_id IS NULL THEN
+    RAISE EXCEPTION 'client failed to create a contract from the accepted proposal';
+  END IF;
+  PERFORM set_config('app.test_contract_id', created_contract_id::text, true);
+
+  SELECT status::text INTO contract_status FROM contracts WHERE id = created_contract_id;
+  IF contract_status <> 'pending' THEN
+    RAISE EXCEPTION 'new contract must begin pending';
+  END IF;
+
+  BEGIN
+    UPDATE contracts SET status = 'active' WHERE id = created_contract_id;
+    RAISE EXCEPTION 'runtime role directly updated contract state';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+
+DO $
+DECLARE
+  contract_id uuid := current_setting('app.test_contract_id')::uuid;
+  contract_status text;
+BEGIN
+  BEGIN
+    PERFORM app_accept_contract(contract_id);
+    RAISE EXCEPTION 'client-only contract action accepted by freelancer?';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  PERFORM app_accept_contract(contract_id);
+  SELECT status::text INTO contract_status FROM contracts WHERE id = contract_id;
+  IF contract_status <> 'active' THEN
+    RAISE EXCEPTION 'freelancer acceptance must activate the contract';
+  END IF;
+
+  PERFORM app_confirm_contract_completion(contract_id);
+  SELECT status::text INTO contract_status FROM contracts WHERE id = contract_id;
+  IF contract_status <> 'active' THEN
+    RAISE EXCEPTION 'one completion confirmation must not complete the contract';
+  END IF;
+END
+$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
+
+DO $
+DECLARE
+  contract_id uuid := current_setting('app.test_contract_id')::uuid;
+  contract_status text;
+BEGIN
+  PERFORM app_confirm_contract_completion(contract_id);
+  SELECT status::text INTO contract_status FROM contracts WHERE id = contract_id;
+  IF contract_status <> 'completed' THEN
+    RAISE EXCEPTION 'contract should complete only after both parties confirm';
+  END IF;
+
+  INSERT INTO reviews (contract_id, reviewer_profile_id, reviewee_profile_id, rating, comment)
+  VALUES (contract_id, app_current_profile_id(), '10000000-0000-4000-8000-000000000002', 5,
+          'Clear communication and excellent delivery.');
+
+  BEGIN
+    INSERT INTO reviews (contract_id, reviewer_profile_id, reviewee_profile_id, rating)
+    VALUES (contract_id, app_current_profile_id(), '10000000-0000-4000-8000-000000000002', 4);
+    RAISE EXCEPTION 'reviewer submitted a second review for the same contract';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO reviews (contract_id, reviewer_profile_id, reviewee_profile_id, rating)
+    VALUES (contract_id, app_current_profile_id(), app_current_profile_id(), 5);
+    RAISE EXCEPTION 'reviewer reviewed their own profile';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+
+DO $
+DECLARE
+  contract_id uuid := current_setting('app.test_contract_id')::uuid;
+  visible_contracts integer;
+  visible_reviews integer;
+BEGIN
+  SELECT count(*) INTO visible_contracts FROM contracts WHERE id = contract_id;
+  IF visible_contracts <> 1 THEN
+    RAISE EXCEPTION 'freelancer should be able to read their contract';
+  END IF;
+
+  INSERT INTO reviews (contract_id, reviewer_profile_id, reviewee_profile_id, rating, comment)
+  VALUES (contract_id, app_current_profile_id(), '10000000-0000-4000-8000-000000000001', 5,
+          'Professional client and clear project scope.');
+
+  SELECT count(*) INTO visible_reviews FROM reviews WHERE contract_id = contract_id;
+  IF visible_reviews <> 2 THEN
+    RAISE EXCEPTION 'both contract parties should be able to read the public reviews';
+  END IF;
+END
+$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000004', true);
+
+DO $
+DECLARE
+  contract_id uuid := current_setting('app.test_contract_id')::uuid;
+  visible_contracts integer;
+  visible_reviews integer;
+BEGIN
+  SELECT count(*) INTO visible_contracts FROM contracts WHERE id = contract_id;
+  IF visible_contracts <> 0 THEN
+    RAISE EXCEPTION 'unrelated freelancer must not see the contract';
+  END IF;
+  SELECT count(*) INTO visible_reviews FROM reviews WHERE contract_id = contract_id;
+  IF visible_reviews <> 2 THEN
+    RAISE EXCEPTION 'reviews should remain publicly readable';
+  END IF;
+END
+$;
+
+RESET ROLE;
 SET LOCAL ROLE freelance_service;
 DO $$
 BEGIN
