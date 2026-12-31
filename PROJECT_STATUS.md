@@ -23,7 +23,7 @@
 - **T-07 — TRON payment verification and fee ledger:** PR #9 merged. A Nile-only verifier library now parses solidified TRON transaction receipts, validates successful TRC-20 Transfer events, and checks an explicit token allowlist, destination, and exact atomic amount. Payment-intent creation, persistent chain-event recording, fee-ledger settlement, and live payment acceptance are not implemented.
 
 ## Next
-- Implement T-07 fiat-denominated fee calculation and stablecoin quote/invoice flow, then idempotent database recording and testnet-only payment-intent verification. The conversion model is selected; provider and quote mechanics remain open.
+- T-07 exact fee-math foundation is implemented on branch `feat/T-07-exact-fee-math`: integer-only fiat fee calculation and rational fiat-to-token conversion with explicit rounding inputs. Complete CI/merge, then add quote persistence, provider integration after approval, idempotent chain-event recording, and Nile-only settlement.
 - **T-08 — Admin/moderation and launch readiness.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
 
