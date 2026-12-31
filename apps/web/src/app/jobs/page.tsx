@@ -53,6 +53,7 @@ export default function JobsPage() {
           <Link href="/post-job/">Post a job</Link>
           <Link href="/my-jobs/">My jobs</Link>
           <Link href="/my-proposals/">My proposals</Link>
+          <Link href="/my-contracts/">My contracts</Link>
           <Link href="/profile/">Profile</Link>
         </nav>
       </header>
