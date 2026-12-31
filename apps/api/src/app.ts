@@ -31,6 +31,8 @@ function assertProductionAuthOrigins(env: AppEnvironment): void {
   if (allUrls.some((url) => url.protocol !== "https:" || !isWithinSiteDomain(url.hostname, siteDomain))) {
     throw new Error("Production frontend and API origins must use HTTPS subdomains of PUBLIC_SITE_DOMAIN");
   }
+
+  throw new Error("Production authentication is disabled until email verification and recovery delivery are implemented");
 }
 
 export function createApp(
