@@ -39,19 +39,27 @@ describe("API", () => {
     await expect(authResponse.json()).resolves.toEqual({ error: "auth_not_configured" });
   });
 
-  it("requires a separate auth database connection in production", () => {
+  it("requires a separate auth database connection and same-site HTTPS origins in production", () => {
     expect(() => createApp({
       DATABASE_URL: "postgresql://runtime:secret@localhost/app",
-      NODE_ENV: "production",
+      AUTH_DATABASE_URL: "postgresql://runtime:secret@localhost/app",
       BETTER_AUTH_SECRET: "a".repeat(32),
       BETTER_AUTH_URL: "https://api.freelance.example",
-    })).toThrow("AUTH_DATABASE_URL must be a separate restricted auth-role connection in production");
+      FRONTEND_ORIGINS: "https://app.freelance.example",
+      PUBLIC_SITE_DOMAIN: "freelance.example",
+      NODE_ENV: "production",
+    })).toThrow("AUTH_DATABASE_URL must use a separate restricted auth-role connection");
   });
 
-  it("requires an explicit Better Auth secret and base URL", () => {
+  it("rejects production auth on GitHub Pages and Render default hostnames", () => {
     expect(() => createApp({
       DATABASE_URL: "postgresql://runtime:secret@localhost/app",
       AUTH_DATABASE_URL: "postgresql://auth:secret@localhost/app",
-    })).toThrow("BETTER_AUTH_SECRET must be configured");
+      BETTER_AUTH_SECRET: "a".repeat(32),
+      BETTER_AUTH_URL: "https://freelance-api.onrender.com",
+      FRONTEND_ORIGINS: "https://mati-tech.github.io",
+      PUBLIC_SITE_DOMAIN: "example.com",
+      NODE_ENV: "production",
+    })).toThrow("Production frontend and API origins must use HTTPS subdomains");
   });
 });
