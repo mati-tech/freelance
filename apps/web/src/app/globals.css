@@ -92,3 +92,6 @@
 .admin-alert{background:#fff0ed;color:#9a3e30}
 .admin-notice{background:#edf5eb;color:#3c6b3b}
 @media(max-width:650px){.admin-moderation-heading{align-items:stretch;flex-direction:column}.admin-filter{width:100%}.admin-report-meta{grid-template-columns:1fr 1fr}.admin-report-top{flex-direction:column}.admin-report-actions{flex-direction:column}.admin-report-actions .button{width:100%}}
+
+.admin-report-target{display:grid;gap:5px;margin:18px 0 0;padding:14px;border-left:3px solid var(--green);background:#f8f8f4;font-size:12px;line-height:1.6}
+.admin-report-target span{color:var(--muted);white-space:pre-wrap}
