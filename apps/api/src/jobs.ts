@@ -186,19 +186,15 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
     if (!isUuid(jobId)) return context.json({ error: "invalid_job_id" }, 400);
     const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
 
-    const load = async (queryable: { query: Pool["query"] extends (...args: infer A) => infer R ? (...args: A) => R : never }) => {
-      const result = await queryable.query(
-        `SELECT ${jobColumns}, cp.display_name AS client_name
-         FROM jobs j LEFT JOIN profiles cp ON cp.id = j.client_profile_id
-         WHERE j.id = $1 LIMIT 1`,
-        [jobId],
-      );
-      return result.rows[0] ?? null;
-    };
-
+    const sql = `SELECT ${jobColumns}, cp.display_name AS client_name
+      FROM jobs j LEFT JOIN profiles cp ON cp.id = j.client_profile_id
+      WHERE j.id = $1 LIMIT 1`;
     const job = userId
-      ? await withUserTransaction(pool, userId, (client) => load(client))
-      : await load(pool);
+      ? await withUserTransaction(pool, userId, async (client) => {
+        const result = await client.query(sql, [jobId]);
+        return result.rows[0] ?? null;
+      })
+      : await pool.query(sql, [jobId]).then((result) => result.rows[0] ?? null);
     if (!job) return context.json({ error: "job_not_found" }, 404);
     return context.json({ job });
   });
