@@ -53,7 +53,7 @@ export default function MyProposalsPage() {
     <main className="marketplace-page">
       <header className="profile-header">
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
-        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/profile/">Profile</Link></nav>
+        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/my-jobs/">My jobs</Link><Link href="/profile/">Profile</Link></nav>
       </header>
       <section className="market-content">
         <p className="eyebrow">Keep track of your conversations</p>
