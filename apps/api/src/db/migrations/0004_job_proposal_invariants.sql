@@ -4,7 +4,7 @@ BEGIN;
 CREATE OR REPLACE FUNCTION app_is_profile_party(target_profile uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1
     FROM proposals p
@@ -18,18 +18,18 @@ AS $
     WHERE (c.freelancer_profile_id = target_profile AND c.client_profile_id = app_current_profile_id())
        OR (c.client_profile_id = target_profile AND c.freelancer_profile_id = app_current_profile_id())
   );
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION app_has_proposal_for_job(target_job uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1 FROM proposals p
     WHERE p.job_id = target_job
       AND p.freelancer_profile_id = app_current_profile_id()
   );
-$;
+$$;
 
 DROP POLICY IF EXISTS profiles_read ON profiles;
 CREATE POLICY profiles_read ON profiles FOR SELECT
