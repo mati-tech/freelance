@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
+import { getAuthenticatedUserId, isRecord, isUuid, lockJobForMutation, withUserTransaction, type Auth } from "./request-context.js";
 
 const jobColumns = `
   j.id, j.client_profile_id, j.title, j.description, j.status,
@@ -144,8 +144,9 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
           return { error: "freelancer_profile_required" as const };
         }
 
+        await lockJobForMutation(client, jobId);
         const job = await client.query(
-          "SELECT id, client_profile_id, currency FROM jobs WHERE id = $1 AND status = 'published' FOR UPDATE",
+          "SELECT id, client_profile_id, currency FROM jobs WHERE id = $1 AND status = 'published'",
           [jobId],
         );
         if (!job.rows[0]) return { error: "job_not_found" as const };
@@ -273,6 +274,7 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
     }
 
     const result = await withUserTransaction(pool, userId, async (client) => {
+      await lockJobForMutation(client, jobId);
       const current = await client.query(
         "SELECT id, status FROM jobs WHERE id = $1 AND client_profile_id = app_current_profile_id() FOR UPDATE",
         [jobId],
