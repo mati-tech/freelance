@@ -101,7 +101,7 @@ export default function ProfessionalsPage() {
               <article className="professional-card" key={person.id}>
                 <div className="professional-avatar" aria-hidden="true">{person.display_name.trim().charAt(0).toUpperCase()}</div>
                 <div className="professional-card-heading">
-                  <div><h2>{person.display_name}</h2><p>{person.headline || "Independent professional"}</p></div>
+                  <div><h2><Link href={`/professional/?id=${encodeURIComponent(person.id)}`}>{person.display_name}</Link></h2><p>{person.headline || "Independent professional"}</p></div>
                   <span className="professional-rating" aria-label={`${person.review_count} reviews`}>
                     {person.review_count > 0 ? `★ ${Number(person.average_rating).toFixed(1)}` : "New"}
                   </span>
@@ -111,7 +111,7 @@ export default function ProfessionalsPage() {
                   <span>{person.country_code || "Location not listed"}</span>
                   <span>{formatRate(person)}</span>
                 </div>
-                <small className="professional-reviews">{person.review_count} {person.review_count === 1 ? "review" : "reviews"}</small>
+                <small className="professional-reviews">{person.review_count} {person.review_count === 1 ? "review" : "reviews"} · <Link href={`/professional/?id=${encodeURIComponent(person.id)}`}>View profile →</Link></small>
               </article>
             ))}
           </div>}
