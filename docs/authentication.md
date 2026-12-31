@@ -32,7 +32,7 @@ See `.env.example`, `apps/api/.env.example`, and `apps/web/.env.example`.
 
 ## Local setup
 1. Start a disposable PostgreSQL 17 database.
-2. Apply migrations `0001_initial_schema.sql`, `0002_harden_trusted_context.sql`, and `0003_better_auth.sql` using a migration-owner connection.
+2. Apply migrations `0001_initial_schema.sql` through `0004_job_proposal_invariants.sql` using a migration-owner connection. Migration `0004` adds job/proposal lifecycle and visibility invariants; see [database.md](database.md).
 3. Copy `apps/api/.env.example` to `apps/api/.env`, set a random `BETTER_AUTH_SECRET` of at least 32 characters, and set `DATABASE_URL` to the local database.
 4. In the disposable database, run `apps/api/src/db/tests/roles.setup.sql` to create the restricted runtime/auth/service test roles and grants.
 5. Copy `apps/web/.env.example` to `apps/web/.env.local`.
@@ -56,4 +56,4 @@ The default GitHub Pages hostname and a default Render hostname are different si
 - Live payments remain disabled. This authentication work does not introduce custody or escrow.
 
 ## Validation
-CI applies migrations `0001`–`0003` to ephemeral PostgreSQL, runs the restricted-role RLS tests, Vitest, TypeScript checks, lint, and static build/export. The auth and profile routes return 503 when database configuration is absent.
+CI applies migrations `0001`–`0004` to ephemeral PostgreSQL for the current application, runs restricted-role RLS tests, Vitest, TypeScript checks, lint, and static build/export. The auth and profile routes return 503 when database configuration is absent.
