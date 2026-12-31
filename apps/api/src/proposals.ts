@@ -18,11 +18,13 @@ export function createProposalRoutes(pool: Pool, auth: Auth) {
         return { forbidden: true, proposals: [] };
       }
       const proposals = await client.query(
-        `SELECT id, job_id, freelancer_profile_id, cover_letter,
-                proposed_amount_minor, currency, status, created_at, updated_at
-         FROM proposals
-         WHERE freelancer_profile_id = app_current_profile_id()
-         ORDER BY created_at DESC`,
+        `SELECT p.id, p.job_id, p.freelancer_profile_id, p.cover_letter,
+                p.proposed_amount_minor, p.currency, p.status, p.created_at, p.updated_at,
+                j.title AS job_title, j.status AS job_status
+         FROM proposals p
+         JOIN jobs j ON j.id = p.job_id
+         WHERE p.freelancer_profile_id = app_current_profile_id()
+         ORDER BY p.created_at DESC`,
       );
       return { forbidden: false, proposals: proposals.rows };
     });
