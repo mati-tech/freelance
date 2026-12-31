@@ -10,6 +10,8 @@ type Report = {
   reporter_name: string;
   target_type: "profile" | "job" | "review";
   target_id: string;
+  target_summary: string | null;
+  target_context: string | null;
   reason: string;
   details: string | null;
   status: ReportStatus;
@@ -149,6 +151,7 @@ export default function AdminReportsPage() {
                   <div><dt>Content type</dt><dd>{report.target_type}</dd></div>
                   <div><dt>Target ID</dt><dd><code>{report.target_id}</code></dd></div>
                 </dl>
+                {report.target_summary && <p className="admin-report-target"><strong>{report.target_summary}</strong>{report.target_context && <span>{report.target_context}</span>}</p>}
                 {report.details && <p className="admin-report-details">{report.details}</p>}
                 {report.moderator_note && <p className="admin-report-existing-note"><strong>Moderator note:</strong> {report.moderator_note}</p>}
                 {(report.status === "open" || report.status === "reviewing") && <>
