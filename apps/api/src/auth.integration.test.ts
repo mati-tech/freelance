@@ -71,6 +71,7 @@ describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integra
         headline: "Independent engineer",
         hourlyRateMinor: 8500,
         currency: "EUR",
+        visibility: "private",
       }),
     });
     expect(profileUpdate.status).toBe(200);
@@ -171,8 +172,9 @@ describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integra
       headers: clientHeaders,
     });
     expect(clientProposals.status).toBe(200);
-    const clientProposalsBody = await clientProposals.json() as { proposals: Array<{ id: string }> };
+    const clientProposalsBody = await clientProposals.json() as { proposals: Array<{ id: string; freelancer_name: string | null }> };
     expect(clientProposalsBody.proposals).toHaveLength(1);
+    expect(clientProposalsBody.proposals[0].freelancer_name).toBe("Updated Integration Freelancer");
 
     const clientAccepts = await app.request(`http://localhost:4000/api/proposals/${proposalId}`, {
       method: "PATCH",
@@ -184,6 +186,9 @@ describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integra
     const publicJobsAfterAcceptance = await app.request("http://localhost:4000/api/jobs");
     const publicJobsBody = await publicJobsAfterAcceptance.json() as { jobs: Array<{ id: string }> };
     expect(publicJobsBody.jobs.some((job) => job.id === jobId)).toBe(false);
+
+    const filledJobDetail = await app.request(`http://localhost:4000/api/jobs/${jobId}`, { headers: freelancerHeaders });
+    expect(filledJobDetail.status).toBe(200);
 
     const clientJobs = await app.request("http://localhost:4000/api/jobs/mine", {
       headers: clientHeaders,
