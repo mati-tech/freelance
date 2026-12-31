@@ -17,6 +17,7 @@ Owner / approval authority: mati-tech
 | Jobs / proposals | Complete and merged (PR #6) | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts` |
 | Contracts and reputation | Complete and merged (PR #8) | `apps/api/src/contracts.ts`, migration `0005` |
 | TRON payment verification | Nile verifier foundation complete and merged (PR #9); payment-intent/ledger flow pending | `apps/api/src/tron.ts`, `docs/payments.md` |
+| Fee quote domain | Provider-neutral pure quote builder and tests in current T-07 PR | `apps/api/src/fee-quotes.ts`, `fee-quotes.test.ts` |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
 ## Architecture
@@ -35,6 +36,7 @@ Owner / approval authority: mati-tech
 - Each party's 3% fee is first calculated in the contract's fiat currency, then converted into an approved stablecoin when the fee quote/invoice is created.
 - Fee base, fiat/token rounding, exchange-rate source, quote expiry, payment timing, exact supported assets, and confirmation thresholds remain to be explicitly specified before invoices are implemented.
 - `apps/api/src/fee-math.ts` provides integer-only fee calculation and rational-rate conversion primitives. Rounding is an explicit required argument; do not introduce defaults until the owner approves a convention.
+- `apps/api/src/fee-quotes.ts` builds itemized quotes from explicit fee-base, rate, token, rounding, source-timestamp, and expiry inputs. It does not fetch rates, persist quotes, create invoices, or initiate payments.
 - Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
 
 ## Contract lifecycle
@@ -106,5 +108,5 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
 - **T-05 — Jobs and proposals:** Complete; PR #6 merged.
 - **T-06 — Contracts and reputation:** Complete; PR #8 merged.
-- **T-07 — TRON payment verification and fee ledger:** In progress; PR #9 merged with Nile solidified receipt verifier and allowlist validation. Fiat-denominated contracts with stablecoin fee conversion at quote/invoice time are now the selected model. Persisted verification, quote-rate source, rounding, quote expiry, payment timing, supported assets, and fee-ledger settlement remain.
+- **T-07 — TRON payment verification and fee ledger:** In progress; PR #9 merged with Nile solidified receipt verifier and allowlist validation; PR #11 merged with exact integer/rational fee math. Provider-neutral fee quote domain is being added. Persisted quotes, explicit payer acceptance, rate/token policy, idempotent chain-event recording, and fee-ledger settlement remain.
 - **T-08 — Admin, moderation, launch readiness:** Future; role-protected audited operations and readiness review.
