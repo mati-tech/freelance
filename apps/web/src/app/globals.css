@@ -36,3 +36,29 @@
 .professional-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
 .professional-detail .profile-reviews{margin-top:34px}
 @media(max-width:600px){.professional-detail-card{padding:24px 20px}.professional-detail-actions{flex-direction:column;align-items:stretch}.professional-detail-actions .button{width:100%}}
+
+
+.content-report-panel {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border, #d9e0e8);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+.content-report-panel h3,
+.content-report-panel p { margin: 0; }
+.content-report-panel label { font-weight: 600; }
+.content-report-panel select,
+.content-report-panel textarea {
+  width: 100%;
+  border: 1px solid var(--border, #d9e0e8);
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.content-report-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.content-report-message { margin-top: 0.75rem; font-size: 0.95rem; }
