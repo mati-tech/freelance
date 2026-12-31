@@ -127,11 +127,12 @@ BEGIN
     OR target_token_symbol !~ '^[A-Z0-9]{2,16}$'
     OR target_token_contract IS NULL OR length(trim(target_token_contract)) = 0
     OR target_token_decimals NOT BETWEEN 0 AND 36
-    OR target_rate_numerator IS NULL OR target_rate_numerator <= 0
-    OR target_rate_denominator IS NULL OR target_rate_denominator <= 0
+    OR target_rate_numerator IS NULL OR target_rate_numerator <= 0 OR target_rate_numerator <> trunc(target_rate_numerator)
+    OR target_rate_denominator IS NULL OR target_rate_denominator <= 0 OR target_rate_denominator <> trunc(target_rate_denominator)
     OR target_rate_source IS NULL OR length(trim(target_rate_source)) = 0
     OR target_rate_observed_at IS NULL OR target_rate_observed_at > quote_time
     OR target_token_amount_atomic IS NULL OR target_token_amount_atomic <= 0
+    OR target_token_amount_atomic <> trunc(target_token_amount_atomic)
     OR target_fiat_rounding NOT IN ('down', 'up', 'half_up')
     OR target_token_rounding NOT IN ('down', 'up', 'half_up')
     OR target_expires_at IS NULL OR target_expires_at <= quote_time THEN
