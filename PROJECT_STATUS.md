@@ -20,7 +20,7 @@
 - **T-06 — Contracts and reputation:** PR #8 merged. Contract creation from accepted proposals, freelancer acceptance, client cancellation while pending, mutual completion confirmation, public reviews, contracts workspace, profile review summary, and restricted SECURITY DEFINER write functions. CI passed all five migrations, restricted-role RLS tests, contract/review integration tests, Next build, and static export.
 
 ## In progress
-- **T-07 — TRON payment verification and fee ledger:** branch `feat/T-07-tron-testnet-verifier`. A Nile-only verifier library now parses solidified TRON transaction receipts, validates successful TRC-20 Transfer events, and checks an explicit token allowlist, destination, and exact atomic amount. Payment-intent creation, persistent chain-event recording, fee ledger settlement, and live payment acceptance are not implemented.
+- **T-07 — TRON payment verification and fee ledger:** PR #9 merged. A Nile-only verifier library now parses solidified TRON transaction receipts, validates successful TRC-20 Transfer events, and checks an explicit token allowlist, destination, and exact atomic amount. Payment-intent creation, persistent chain-event recording, fee-ledger settlement, and live payment acceptance are not implemented.
 
 ## Next
 - Finish T-07 idempotent database recording and testnet-only payment-intent verification after fee/conversion policy is decided.
