@@ -322,7 +322,6 @@ BEGIN
   END IF;
 END
 $;
-
 -- Fee quotes can only be created after both parties confirm contract completion.
 RESET ROLE;
 SET LOCAL ROLE freelance_service;
