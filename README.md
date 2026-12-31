@@ -5,8 +5,8 @@ A free-to-join freelance marketplace connecting clients and independent professi
 ## Architecture
 - **Frontend:** Next.js + TypeScript static export in `apps/web`, intended for GitHub Pages.
 - **API:** Hono + Node.js TypeScript service in `apps/api`, intended for Render.
-- **Database:** Neon Postgres, API-only access (integration is a later milestone).
-- **Payments:** testnet-first TRON adapter with server-side token allowlist (not implemented; live payments disabled).
+- **Database:** PostgreSQL schema and row-level security migration in `apps/api/src/db`; intended for Neon, accessed only by the API.
+- **Payments:** testnet-first TRON verification and server-side token allowlist (not implemented; live payments disabled).
 
 The browser must never receive database credentials, private keys, seed phrases, or other privileged secrets. The MVP does not custody customer funds or provide escrow.
 
@@ -30,7 +30,10 @@ npm test
 npm run build
 ```
 
-The frontend build exports static files to `apps/web/out`. For a GitHub Pages project site, set `NEXT_PUBLIC_BASE_PATH=/freelance` at build time; for a root/custom domain leave it empty. GitHub Pages deployment is not enabled by this scaffold.
+The frontend build exports static files to `apps/web/out`. For a GitHub Pages project site, set `NEXT_PUBLIC_BASE_PATH=/freelance` at build time; for a root/custom domain leave it empty. GitHub Pages deployment is not enabled.
+
+## Database
+See [docs/database.md](docs/database.md) for the T-03 schema, row-level security model, and local-only migration instructions. Do not apply the initial migration to a hosted or production database without a separately approved release plan.
 
 ## API container
 ```bash
@@ -38,4 +41,4 @@ docker build -t freelance-api .
 docker run --rm -p 4000:4000 -e FRONTEND_ORIGIN=http://localhost:3000 freelance-api
 ```
 
-No hosted services, infrastructure, production database, secrets, or live payment integrations are provisioned by this change.
+No hosted services, infrastructure, production database, secrets, or live payment integrations are provisioned by this repository.
