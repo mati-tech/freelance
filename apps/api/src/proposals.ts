@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
+import { getAuthenticatedUserId, isRecord, isUuid, lockJobForMutation, withUserTransaction, type Auth } from "./request-context.js";
 
 type ProposalPatchResult = { proposal: Record<string, unknown> } | { error: "proposal_not_found" | "invalid_proposal_status_transition" | "job_not_open_for_decisions" };
 
@@ -62,9 +62,10 @@ export function createProposalRoutes(pool: Pool, auth: Auth) {
         );
         if (!reference.rows[0]) return { error: "proposal_not_found" as const };
 
+        await lockJobForMutation(client, reference.rows[0].job_id);
         const job = await client.query(
           `SELECT id, client_profile_id, status::text AS job_status
-           FROM jobs WHERE id = $1 FOR UPDATE`,
+           FROM jobs WHERE id = $1`,
           [reference.rows[0].job_id],
         );
         if (!job.rows[0]) return { error: "proposal_not_found" as const };
