@@ -6,6 +6,7 @@
 - Applying is free for a freelancer or `both` profile. A freelancer may submit one proposal per job.
 - Job creation always starts in `draft`; the client explicitly publishes it.
 - A client may shortlist or reject an open proposal, or accept one proposal.
+- A freelancer may withdraw their own open proposal.
 - Accepting a proposal atomically marks it `accepted`, rejects other open proposals for that job, and changes the job to `filled`.
 - T-05 acceptance is a hiring decision only. It does not create a contract or move funds; T-06 must create the contract record before any fee/payment workflow.
 
@@ -28,6 +29,7 @@
 - Client proposal actions: `submitted/shortlisted → shortlisted/accepted/rejected`.
 - Terminal proposal states cannot be changed by normal party routes.
 - At most one proposal may be accepted per job. Database triggers reject other open proposals and fill the job in the same transaction.
+- API mutation routes take a transaction-scoped advisory lock keyed by job ID before creating proposals or changing job/proposal state, preventing conflicting application operations from racing.
 
 ## Validation and authorization
 - Job title: 5–140 characters; description: 30–10,000 characters.
@@ -44,7 +46,7 @@
 - `/jobs/`: public search and job cards with proposal submission.
 - `/post-job/`: client job form; creates and publishes the listing.
 - `/my-jobs/`: client job management, proposal review, shortlist, accept, decline, pause, resume, and cancel.
-- `/my-proposals/`: freelancer proposal status and job details.
+- `/my-proposals/`: freelancer proposal status, job details, and withdrawal of open proposals.
 - All pages are client-rendered within static-export routes; no Next.js server runtime is required.
 
 ## Deferred
