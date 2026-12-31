@@ -49,13 +49,13 @@ export default function ProfessionalsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result?.error ?? "Could not load professionals.");
       const nextProfiles = result.profiles as Professional[];
-      setProfessionals(currentPage === 1 ? nextProfiles : [...professionals, ...nextProfiles]);
+      setProfessionals((current) => currentPage === 1 ? nextProfiles : [...current, ...nextProfiles]);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not load professionals.");
     } finally {
       setLoading(false);
     }
-  }, [professionals]);
+  }, []);
 
   useEffect(() => { void load("", "", 1); }, [load]);
 
