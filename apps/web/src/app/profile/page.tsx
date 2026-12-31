@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+type PortfolioItem = { id: string; title: string; description: string; project_url: string | null; sort_order: number; created_at: string };
+
 type Review = { id: string; rating: number; comment: string | null; created_at: string; reviewer_name: string | null };
 
 type Profile = {
@@ -27,6 +29,10 @@ export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [portfolioError, setPortfolioError] = useState("");
+  const [portfolioNotice, setPortfolioNotice] = useState("");
+  const [portfolioBusy, setPortfolioBusy] = useState(false);
   const [needsProfile, setNeedsProfile] = useState(false);
   const [kind, setKind] = useState<Profile["kind"]>("freelancer");
   const [displayName, setDisplayName] = useState("");
@@ -66,6 +72,11 @@ export default function ProfilePage() {
           if (reviewsResponse.ok) {
             const reviewsResult = await reviewsResponse.json();
             if (active) setReviews(reviewsResult.reviews as Review[]);
+          }
+          const portfolioResponse = await fetch(`${apiBaseUrl}/api/portfolio/me`, { credentials: "include" });
+          if (portfolioResponse.ok) {
+            const portfolioResult = await portfolioResponse.json();
+            if (active) setPortfolio(portfolioResult.items as PortfolioItem[]);
           }
         }
       } catch (caught) {
@@ -141,6 +152,46 @@ export default function ProfilePage() {
     }
   }
 
+  async function savePortfolioItem(event: FormEvent<HTMLFormElement>, itemId?: string) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const payload = {
+      title: String(form.get("title") ?? "").trim(),
+      description: String(form.get("description") ?? "").trim(),
+      projectUrl: String(form.get("projectUrl") ?? "").trim() || null,
+      sortOrder: Number(form.get("sortOrder") ?? 0),
+    };
+    setPortfolioBusy(true); setPortfolioError(""); setPortfolioNotice("");
+    try {
+      const response = await fetch(itemId
+        ? `${apiBaseUrl}/api/portfolio/me/${encodeURIComponent(itemId)}`
+        : `${apiBaseUrl}/api/portfolio/me`, {
+        method: itemId ? "PATCH" : "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error ?? "Could not save project.");
+      if (itemId) setPortfolio((items) => items.map((item) => item.id === itemId ? result.item as PortfolioItem : item));
+      else { setPortfolio((items) => [...items, result.item as PortfolioItem]); formElement.reset(); }
+      setPortfolioNotice(itemId ? "Portfolio project updated." : "Portfolio project added.");
+    } catch (caught) { setPortfolioError(caught instanceof Error ? caught.message : "Could not save project."); }
+    finally { setPortfolioBusy(false); }
+  }
+
+  async function deletePortfolioItem(itemId: string) {
+    if (portfolioBusy || !window.confirm("Delete this portfolio project?")) return;
+    setPortfolioBusy(true); setPortfolioError(""); setPortfolioNotice("");
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/portfolio/me/${encodeURIComponent(itemId)}`, { method: "DELETE", credentials: "include" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error ?? "Could not delete project.");
+      setPortfolio((items) => items.filter((item) => item.id !== itemId));
+      setPortfolioNotice("Portfolio project deleted.");
+    } catch (caught) { setPortfolioError(caught instanceof Error ? caught.message : "Could not delete project."); }
+    finally { setPortfolioBusy(false); }
+  }
+
   async function signOut() {
     await fetch(`${apiBaseUrl}/api/auth/sign-out`, {
       method: "POST",
@@ -211,6 +262,35 @@ export default function ProfilePage() {
             </label>
             <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes →"}</button>
           </form>
+        )}
+        {profile && (profile.kind === "freelancer" || profile.kind === "both") && (
+          <section className="portfolio-manager">
+            <div className="profile-reviews-heading">
+              <div><p className="eyebrow">Showcase your experience</p><h2>Portfolio projects</h2></div>
+              <strong>{portfolio.length}<span> / 12</span></strong>
+            </div>
+            <p className="auth-description">Add up to 12 selected projects. They appear on your public profile when your profile visibility is public.</p>
+            {portfolioError && <p className="form-error" role="alert">{portfolioError}</p>}
+            {portfolioNotice && <p className="form-notice" role="status">{portfolioNotice}</p>}
+            {portfolio.map((item) => <form className="portfolio-edit-card" key={item.id} onSubmit={(event) => void savePortfolioItem(event, item.id)}>
+              <label className="form-field"><span>Project title</span><input name="title" defaultValue={item.title} minLength={2} maxLength={100} required /></label>
+              <label className="form-field"><span>Description</span><textarea name="description" defaultValue={item.description} rows={3} maxLength={1200} /></label>
+              <label className="form-field"><span>Project link (HTTPS)</span><input name="projectUrl" type="url" defaultValue={item.project_url ?? ""} placeholder="https://example.com/project" /></label>
+              <label className="form-field"><span>Display order</span><input name="sortOrder" type="number" min="0" max="100" defaultValue={item.sort_order} /></label>
+              <div className="portfolio-edit-actions">
+                <button className="button button-primary" disabled={portfolioBusy}>{portfolioBusy ? "Saving…" : "Save project"}</button>
+                <button className="button button-secondary" type="button" disabled={portfolioBusy} onClick={() => void deletePortfolioItem(item.id)}>Delete</button>
+              </div>
+            </form>)}
+            {portfolio.length < 12 && <form className="portfolio-edit-card" onSubmit={(event) => void savePortfolioItem(event)}>
+              <h3>Add a project</h3>
+              <label className="form-field"><span>Project title</span><input name="title" minLength={2} maxLength={100} required placeholder="e.g. Brand identity redesign" /></label>
+              <label className="form-field"><span>Description</span><textarea name="description" rows={3} maxLength={1200} placeholder="What did you create and what was your contribution?" /></label>
+              <label className="form-field"><span>Project link (HTTPS, optional)</span><input name="projectUrl" type="url" placeholder="https://example.com/project" /></label>
+              <label className="form-field"><span>Display order</span><input name="sortOrder" type="number" min="0" max="100" defaultValue="0" /></label>
+              <button className="button button-primary" disabled={portfolioBusy}>{portfolioBusy ? "Adding…" : "Add to portfolio →"}</button>
+            </form>}
+          </section>
         )}
         {profile && (
           <section className="profile-reviews">

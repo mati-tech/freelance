@@ -16,6 +16,8 @@ type Profile = {
   review_count: number;
 };
 
+type PortfolioItem = { id: string; title: string; description: string; project_url: string | null; sort_order: number; created_at: string };
+
 type Review = {
   id: string;
   rating: number;
@@ -37,6 +39,7 @@ function formatRate(profile: Profile) {
 export default function ProfessionalProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
@@ -67,12 +70,17 @@ export default function ProfessionalProfilePage() {
         if (!response.ok) throw new Error(response.status === 404
           ? "This profile is unavailable or is no longer public."
           : result?.error ?? "Could not load this profile.");
-        const reviewResponse = await fetch(`${apiBaseUrl}/api/profiles/${encodeURIComponent(profileId)}/reviews`);
-        const reviewResult = await reviewResponse.json();
+        const [reviewResponse, portfolioResponse] = await Promise.all([
+          fetch(`${apiBaseUrl}/api/profiles/${encodeURIComponent(profileId)}/reviews`),
+          fetch(`${apiBaseUrl}/api/portfolio/public/${encodeURIComponent(profileId)}`),
+        ]);
+        const [reviewResult, portfolioResult] = await Promise.all([reviewResponse.json(), portfolioResponse.json()]);
         if (!reviewResponse.ok) throw new Error(reviewResult?.error ?? "Could not load reviews.");
+        if (!portfolioResponse.ok) throw new Error(portfolioResult?.error ?? "Could not load portfolio.");
         if (active) {
           setProfile(result.profile as Profile);
           setReviews(reviewResult.reviews as Review[]);
+          setPortfolio(portfolioResult.items as PortfolioItem[]);
         }
       } catch (caught) {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load this profile.");
@@ -182,6 +190,20 @@ export default function ProfessionalProfilePage() {
               </div>}
               {reportMessage && <p className="content-report-message" role="status">{reportMessage}</p>}
             </div>
+            <section className="professional-portfolio">
+              <div className="profile-reviews-heading">
+                <div><p className="eyebrow">Selected work</p><h2>Portfolio</h2></div>
+                <strong>{portfolio.length} <span>projects</span></strong>
+              </div>
+              {portfolio.length ? <div className="portfolio-grid">
+                {portfolio.map((item) => <article className="portfolio-card" key={item.id}>
+                  <span className="portfolio-index">PROJECT {String(item.sort_order + 1).padStart(2, "0")}</span>
+                  <h3>{item.title}</h3>
+                  {item.description && <p>{item.description}</p>}
+                  {item.project_url && <a href={item.project_url} target="_blank" rel="noopener noreferrer">View project ↗</a>}
+                </article>)}
+              </div> : <div className="empty-state">This professional has not added portfolio projects yet.</div>}
+            </section>
             <section className="profile-reviews">
               <div className="profile-reviews-heading">
                 <div><p className="eyebrow">Client experiences</p><h2>Reviews</h2></div>
