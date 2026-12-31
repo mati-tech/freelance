@@ -1,26 +1,31 @@
 name: CI
-
 on:
   pull_request:
   push:
     branches: [main]
-
 permissions:
   contents: read
-
 jobs:
-  docs:
-    name: Repository foundation checks
+  quality:
+    name: Lint, typecheck, test and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check required project documents
-        run: |
-          test -s AGENT.md
-          test -s README.md
-          test -s PROJECT_STATUS.md
-          test -s improvement.md
-          test -s .env.example
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Verify static export
+        run: test -s apps/web/out/index.html
       - name: Ensure no real environment file is tracked
         run: |
           if git ls-files --error-unmatch .env >/dev/null 2>&1; then
