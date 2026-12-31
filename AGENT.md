@@ -14,8 +14,8 @@ Owner / approval authority: mati-tech
 | Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
 | RLS trusted-context hardening and behavioral tests | Complete and merged (PR #4) | Migration `0002`, `apps/api/src/db/tests` |
 | Authentication / profiles | Complete and merged (PR #5); production launch gates remain | `apps/api/src/auth.ts`, `apps/api/src/profiles.ts` |
-| Jobs / proposals | In progress on `feat/T-05-jobs-proposals` | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts`, `docs/jobs-and-proposals.md` |
-| Contracts and reputation | Not started | T-06 |
+| Jobs / proposals | Complete and merged (PR #6); production infrastructure remains unconfigured | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts`, `docs/jobs-and-proposals.md` |
+| Contracts and reputation | Next task | T-06 |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
@@ -63,6 +63,7 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 - The runtime role must not own tables, have `BYPASSRLS`, or be a member of the service role.
 - Runtime grants are column-limited: profile kind/owner, job owner, proposal owner/content, and proposal status on insert are not client-controlled; only approved update columns are granted.
 - Database triggers enforce job/proposal state transitions. Proposal acceptance atomically rejects other open proposals and marks the job filled.
+- Job mutation routes acquire a transaction-scoped advisory lock per job before changing job/proposal state, serializing application-level submission, cancellation, and acceptance operations.
 - Private profiles are visible to the other party only after a proposal or contract relationship exists.
 - Set user identity transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or explicit field-level update allowlists.
@@ -88,7 +89,7 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-03 — Neon schema and access control:** Complete; PR #3 merged.
 - **T-03a — Trusted database context hardening:** Complete; PR #4 merged.
 - **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
-- **T-05 — Jobs and proposals:** In progress; client job publishing, public search, freelancer proposals, and client decision lifecycle.
-- **T-06 — Contracts and reputation:** Validated contract lifecycle and reviews.
+- **T-05 — Jobs and proposals:** Complete; PR #6 merged. Job search, client job management, freelancer proposals, proposal withdrawal, and client decisions are implemented.
+- **T-06 — Contracts and reputation:** Next; create validated contracts from accepted proposals, implement completion confirmation and reviews.
 - **T-07 — TRON payment verification and fee ledger:** testnet-first, allowlisted token checks, idempotency, 3% fee entries for both parties.
 - **T-08 — Admin, moderation, launch readiness:** role-protected audited operations and readiness review.
