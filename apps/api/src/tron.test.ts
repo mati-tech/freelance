@@ -142,6 +142,18 @@ describe("TronGridClient", () => {
     );
   });
 
+  it("reads the latest solidified block height for confirmation counts", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      block_header: { raw_data: { number: 12345 } },
+    }), { status: 200 }));
+    const client = new TronGridClient(undefined, fetchImpl);
+    await expect(client.getSolidifiedBlockNumber()).resolves.toBe(12345);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "https://nile.trongrid.io/walletsolidity/getnowblock",
+      expect.objectContaining({ method: "POST", body: "{}" }),
+    );
+  });
+
   it("returns null for not-yet-solidified transactions", async () => {
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
     const client = new TronGridClient(undefined, fetchImpl);
