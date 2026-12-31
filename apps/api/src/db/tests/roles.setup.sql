@@ -14,6 +14,7 @@ END
 $$;
 
 GRANT USAGE ON SCHEMA public TO freelance_app_runtime, freelance_auth, freelance_service;
+GRANT USAGE ON ALL TYPES IN SCHEMA public TO freelance_app_runtime, freelance_service;
 GRANT SELECT, INSERT, UPDATE ON profiles TO freelance_app_runtime;
 GRANT REFERENCES ON "user" TO freelance_app_runtime;
 GRANT INSERT ON audit_events TO freelance_app_runtime;
