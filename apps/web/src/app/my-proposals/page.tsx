@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 type Proposal = {
   id: string;
   job_id: string;
+  job_title: string;
+  job_status: string;
   cover_letter: string;
   proposed_amount_minor: string;
   currency: string;
@@ -63,7 +65,7 @@ export default function MyProposalsPage() {
           ? <p className="empty-state">You have not submitted any proposals yet. <Link href="/jobs/">Browse open jobs →</Link></p>
           : <div className="proposal-list">{proposals.map((proposal) => <article className="proposal-card" key={proposal.id}>
               <div className="proposal-card-top"><span className={`proposal-status status-${proposal.status}`}>{proposal.status}</span><span>{new Date(proposal.created_at).toLocaleDateString()}</span></div>
-              <h2>Job · {proposal.job_id.slice(0, 8)}</h2>
+              <h2>{proposal.job_title}</h2><p className="proposal-job-status">Job status · {proposal.job_status}</p>
               <p>{proposal.cover_letter}</p>
               <strong>{(Number(proposal.proposed_amount_minor) / 100).toLocaleString(undefined, { style: "currency", currency: proposal.currency.trim() })}</strong>
             </article>)}</div>}
