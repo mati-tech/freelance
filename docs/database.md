@@ -3,6 +3,9 @@
 ## Scope
 The initial versioned PostgreSQL migration defines profiles, skills, jobs, proposals, contracts, payment intents, observed chain transactions, the per-side fee ledger, reviews, and audit events. It does not create a hosted Neon project or run against any remote database.
 
+## Validation
+Pull-request CI starts an ephemeral PostgreSQL 17 service, applies the migration, and asserts that all 11 application tables have row-level security enabled. This is a throwaway CI database; it is not a Neon or production migration.
+
 ## Apply locally
 Use a disposable local PostgreSQL database only:
 
