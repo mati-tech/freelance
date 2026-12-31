@@ -39,7 +39,8 @@ describe("initial database migration", () => {
   it("enforces core marketplace invariants in Postgres", () => {
     expect(migration).toContain("UNIQUE (job_id, freelancer_profile_id)");
     expect(migration).toContain("CHECK (rating BETWEEN 1 AND 5)");
-    expect(migration).toContain("CHECK (fee_rate_basis_points = 300)");
+    expect(migration).toContain("fee_rate_basis_points integer NOT NULL DEFAULT 300");
+    expect(migration).toContain("CHECK (fee_rate_basis_points BETWEEN 0 AND 10000)");
     expect(migration).toContain("CHECK (client_profile_id <> freelancer_profile_id)");
   });
 });
