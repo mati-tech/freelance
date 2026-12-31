@@ -29,6 +29,15 @@ The owner selected fiat-denominated contracts with stablecoin-denominated platfo
 - The fee quote must show the fiat contract amount, fee rate, fiat fee amount, selected stablecoin, exchange rate, token amount, and expiry before the payer accepts it.
 - This decision does not select a rate provider, stablecoin contract, rounding convention, quote lifetime, or payment deadline. Those remain explicit implementation gates.
 
+## Exact fee-math foundation
+The API now has pure integer-arithmetic helpers in `apps/api/src/fee-math.ts`:
+- `calculateFeeMinor` computes a basis-point fee from an explicitly supplied fiat fee base, without JavaScript floating-point arithmetic.
+- `convertFiatMinorToTokenAtomic` converts fiat minor units using an exact rational exchange rate (token major units per fiat major unit) and token/fiat decimal scales.
+- Both operations require an explicit rounding mode (`down`, `up`, or `half_up`); neither chooses a default. Invalid amounts, rates, and decimal scales are rejected.
+- Unit tests cover exact calculations, large integer amounts, rational conversion, rounding modes, and invalid inputs.
+
+These are calculation primitives only: they do not choose the fee base, a rate source, a stablecoin, a quote expiry, or a payment schedule. They do not create invoices, payment intents, or ledger entries.
+
 ## Remaining decisions before fee invoices
 - Define the fee base precisely and confirm whether the quote is created after mutual contract completion or at another agreed point in the lifecycle.
 - Select a trustworthy exchange-rate source and define the rate direction, timestamp, spread (if any), and behavior when the source is unavailable.
@@ -38,4 +47,4 @@ The owner selected fiat-denominated contracts with stablecoin-denominated platfo
 - Decide whether the platform fee is paid as two separate invoices (one per party); this is the current design assumption, not yet a finalized operational rule.
 
 ## Next implementation
-Implement the fiat fee calculation and quote model without embedding an unapproved exchange-rate provider or token contract. Once the remaining policy inputs are approved, T-07 can add payment-intent creation, server-side verification, idempotent `chain_transactions` persistence, fee-ledger updates, retry-safe confirmation handling, and testnet end-to-end coverage. Keep the token allowlist empty and live payments disabled until explicit approval.
+Build the fiat fee quote model on top of the exact arithmetic primitives without embedding an unapproved exchange-rate provider or token contract. Once the remaining policy inputs are approved, T-07 can add payment-intent creation, server-side verification, idempotent `chain_transactions` persistence, fee-ledger updates, retry-safe confirmation handling, and testnet end-to-end coverage. Keep the token allowlist empty and live payments disabled until explicit approval.
