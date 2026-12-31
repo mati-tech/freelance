@@ -38,7 +38,7 @@ Owner / approval authority: mati-tech
 - Fee base, fiat/token rounding, exchange-rate source/freshness/spread, quote expiry, payment deadline, exact supported assets, and confirmation thresholds remain explicit owner decisions.
 - `apps/api/src/fee-math.ts` provides integer-only fee calculation and rational-rate conversion primitives. Rounding is an explicit required argument; do not introduce defaults until the owner approves a convention.
 - `apps/api/src/fee-quotes.ts` builds itemized quotes from explicit fee-base, rate, token, rounding, source-timestamp, and expiry inputs.
-- Migration `0006_fee_quotes.sql` stores the immutable quote snapshot after contract completion. `app_create_fee_quote` is service-role-only; `app_accept_fee_quote` is payer-authorized and idempotent, creating a fiat-denominated due ledger row.
+- Migration `0006_fee_quotes.sql` stores the immutable quote snapshot after contract completion. `fee_asset_allowlist` is empty by default and the quote-creation function checks exact token symbol/contract/decimals against the enabled TRON Nile entries. `app_create_fee_quote` is service-role-only; `app_accept_fee_quote` is payer-authorized and idempotent, creating a fiat-denominated due ledger row. CI seeds only a disposable fake token fixture.
 - Authenticated API routes let each payer list and accept only their own quotes. Quote creation still needs a configured server-side rate provider and allowlisted token; no public quote-creation endpoint exists.
 
 ## Contract lifecycle
