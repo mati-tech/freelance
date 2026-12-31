@@ -71,8 +71,8 @@ export function createProposalRoutes(pool: Pool, auth: Auth) {
           || !["shortlisted", "accepted", "rejected"].includes(nextStatus)) {
           return { error: "invalid_proposal_status_transition" as const };
         }
-        if (nextStatus === "accepted" && row.job_status !== "published") {
-          return { error: "job_not_open_for_acceptance" as const };
+        if (nextStatus !== "rejected" && row.job_status !== "published") {
+          return { error: "job_not_open_for_decisions" as const };
         }
       } else if (isFreelancer) {
         if (!["submitted", "shortlisted"].includes(row.status) || nextStatus !== "withdrawn") {
