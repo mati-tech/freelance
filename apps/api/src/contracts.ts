@@ -87,7 +87,7 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
     if (!isUuid(contractId)) return context.json({ error: "invalid_contract_id" }, 400);
 
     const result = await withUserTransaction(pool, userId, async (client) => client.query(
-      `SELECT id, contract_id, payer_profile_id, side, contract_amount_minor,
+      `SELECT id, contract_id, payer_profile_id, side, network, network_environment, contract_amount_minor,
               fee_base_minor, fee_rate_basis_points, fiat_fee_minor, currency,
               fiat_decimals, token_symbol, token_contract, token_decimals,
               rate_numerator::text AS rate_numerator,
