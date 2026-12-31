@@ -22,6 +22,7 @@ GRANT UPDATE (display_name, visibility, headline, bio, country_code, timezone,
 GRANT REFERENCES ON "user" TO freelance_app_runtime;
 
 GRANT SELECT ON jobs, proposals, contracts, reviews, fee_quotes, fee_ledger, content_reports TO freelance_app_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON portfolio_items TO freelance_app_runtime;
 GRANT INSERT ON content_reports TO freelance_app_runtime;
 GRANT UPDATE (status, moderator_note, reviewed_by_profile_id, updated_at) ON content_reports TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_accept_fee_quote(uuid) TO freelance_app_runtime;

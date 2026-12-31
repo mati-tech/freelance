@@ -8,13 +8,14 @@ The versioned PostgreSQL migrations define marketplace tables, indexes, constrai
 - Migration `0004` enforces job/proposal lifecycle transitions, at most one accepted proposal per job, automatic rejection of competing proposals, job closure on acceptance, and private profile/job visibility between proposal parties.
 - Migration `0005` adds immutable contract terms, one contract per job, freelancer acceptance, client cancellation while pending, mutual completion confirmation, and fixed-search-path SECURITY DEFINER lifecycle functions.
 - Migration `0006` adds immutable post-completion fee quote snapshots, a disabled-by-default TRON Nile asset allowlist, payer acceptance, and the linked fee-ledger records.
-- Migration `0007` adds content reports for profiles, jobs, and reviews. Reporters can read only their own submissions; only users in the private admin allowlist can read the queue or moderate. Report targets are validated by a fixed-search-path trigger, active duplicate reports are constrained, and moderation updates are auditable.
+- Migration `0007` adds content reports for profiles, jobs, and reviews.
+- Migration `0008` adds owner-managed freelancer portfolio project summaries. Items are public only when their freelancer profile is public; owners can create, edit, and delete up to 12 items. Project links must use HTTPS. Reporters can read only their own submissions; only users in the private admin allowlist can read the queue or moderate. Report targets are validated by a fixed-search-path trigger, active duplicate reports are constrained, and moderation updates are auditable.
 
 This is a schema and authorization foundation, not a complete application security implementation. It does not create a hosted Neon project, configure production roles/grants, or run against any remote database. It does not implement payment verification, custody, or escrow.
 
 ## Validation
-Pull-request CI starts an ephemeral PostgreSQL 17 service, applies all seven migrations, verifies RLS is enabled on all 15 application tables, provisions restricted non-owner roles, and runs:
-- `apps/api/src/db/tests/rls.integration.sql` for row visibility, cross-user writes, column grants, admin/service privilege spoofing, job/proposal access, contract lifecycle functions, mutual completion, review constraints, fee quote acceptance, content-report isolation, admin moderation, and audit events;
+Pull-request CI starts an ephemeral PostgreSQL 17 service, applies all eight migrations, verifies RLS is enabled on all 16 application tables, provisions restricted non-owner roles, and runs:
+- `apps/api/src/db/tests/rls.integration.sql` for row visibility, cross-user writes, column grants, admin/service privilege spoofing, job/proposal access, contract lifecycle functions, mutual completion, review constraints, fee quote acceptance, content-report isolation, admin moderation, portfolio item ownership and public visibility, and audit events;
 - `apps/api/src/auth.integration.test.ts` for Better Auth sign-up/session, profile creation/update, private-profile party visibility, job publication/search, proposal submission/decision, contract creation/acceptance/completion, review submission, and sign-out using separate restricted auth and app database roles.
 
 These tests cover core policy and endpoint paths, not every possible operation. Expand them as new tables and endpoints are introduced.

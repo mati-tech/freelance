@@ -7,6 +7,7 @@ import { createContractRoutes } from "./contracts.js";
 import { createJobRoutes } from "./jobs.js";
 import { createProposalRoutes } from "./proposals.js";
 import { createReportRoutes } from "./reports.js";
+import { createPortfolioRoutes } from "./portfolio.js";
 
 export interface AppEnvironment extends AuthEnvironment {
   DATABASE_URL?: string;
@@ -92,6 +93,7 @@ export function createApp(
     app.route("/api/contracts", createContractRoutes(appPool, auth));
     app.route("/api/proposals", createProposalRoutes(appPool, auth));
     app.route("/api/reports", createReportRoutes(appPool, auth));
+    app.route("/api/portfolio", createPortfolioRoutes(appPool, auth));
   } else {
     app.all("/api/profiles", (context) => context.json({ error: "database_not_configured" }, 503));
     app.all("/api/profiles/*", (context) => context.json({ error: "database_not_configured" }, 503));
@@ -103,6 +105,8 @@ export function createApp(
     app.all("/api/proposals/*", (context) => context.json({ error: "database_not_configured" }, 503));
     app.all("/api/reports", (context) => context.json({ error: "database_not_configured" }, 503));
     app.all("/api/reports/*", (context) => context.json({ error: "database_not_configured" }, 503));
+    app.all("/api/portfolio", (context) => context.json({ error: "database_not_configured" }, 503));
+    app.all("/api/portfolio/*", (context) => context.json({ error: "database_not_configured" }, 503));
   }
 
   return Object.assign(app, {

@@ -10,6 +10,7 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
 - Public professional directory with name/expertise search, country filtering, hourly-rate display, review summaries, and individual profile pages with public reviews.
 - Authenticated content reports for profiles, jobs, and reviews; reporter-only visibility, an allowlist-protected admin moderation queue, and a private moderator dashboard with audit events.
+- Freelancer portfolio projects with public profile display and owner-only create, edit, and delete controls.
 - Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
 - Initial Nile-only TRC-20 solidified receipt verifier library; no payment-intent creation or payment settlement is enabled.
 
@@ -23,7 +24,7 @@ The browser never connects directly to the database. Keep database URLs, auth se
 2. Copy `apps/api/.env.example` to `apps/api/.env`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local`.
 4. Configure local auth/runtime database URLs and the Better Auth secret as described in [authentication](docs/authentication.md).
-5. Apply migrations `0001` through `0007` from `apps/api/src/db/migrations` to a disposable local database.
+5. Apply migrations `0001` through `0008` from `apps/api/src/db/migrations` to a disposable local database.
 6. Start the API and frontend from the repository root:
 
 ```bash
