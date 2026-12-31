@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Job, JobCard } from "../components/job-card";
+import { JobCard } from "../components/job-card";
+import type { Job } from "../components/job-card";
 
 const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL
   ?? (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "")).replace(/\/$/, "");
@@ -14,7 +15,7 @@ export default function JobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadJobs(search = "") {
+  const loadJobs = useCallback(async (search = "") => {
     if (!apiBaseUrl) {
       setError("The API URL is not configured in this static build.");
       setLoading(false);
@@ -32,11 +33,11 @@ export default function JobsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     void loadJobs();
-  }, []);
+  }, [loadJobs]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
