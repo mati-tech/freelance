@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import type { Auth } from "./request-context.js";
-import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction } from "./request-context.js";
+import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
 const jobColumns = `
   j.id, j.client_profile_id, j.title, j.description, j.status,
