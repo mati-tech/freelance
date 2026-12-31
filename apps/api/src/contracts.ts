@@ -3,8 +3,6 @@ import type { Pool } from "pg";
 import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
 type Contract = Record<string, unknown>;
-type MutationResult = { contract: Contract } | { error: "contract_not_found" | "proposal_not_found" };
-
 function postgresCode(error: unknown): string | undefined {
   return typeof error === "object" && error !== null && "code" in error
     ? String(error.code)
@@ -171,7 +169,7 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
     const contractId = context.req.param("id");
     if (!isUuid(contractId)) return context.json({ error: "invalid_contract_id" }, 400);
     const body: unknown = await context.req.json().catch(() => null);
-    if (!isRecord(body) || !Number.isInteger(body.rating) || Number(body.rating) < 1 || Number(body.rating) > 5
+    if (!isRecord(body) || typeof body.rating !== "number" || !Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5
       || (body.comment !== undefined && body.comment !== null
         && (typeof body.comment !== "string" || body.comment.length > 2000))) {
       return context.json({ error: "invalid_review" }, 400);
