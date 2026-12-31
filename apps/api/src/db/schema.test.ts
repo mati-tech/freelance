@@ -65,6 +65,9 @@ describe("database migrations", () => {
   });
   it("enforces a single accepted proposal and server-owned status transitions", () => {
     expect(jobsMigration).toContain("proposals_one_accepted_per_job_idx");
+    expect(jobsMigration).toContain("enforce_job_status_transition");
+    expect(jobsMigration).toContain("app_is_profile_party");
+    expect(jobsMigration).toContain("app_has_proposal_for_job");
     expect(jobsMigration).toContain("enforce_proposal_status_transition");
     expect(jobsMigration).toContain("close_job_after_proposal_acceptance");
     expect(jobsMigration).toContain("SET status = 'filled'");
