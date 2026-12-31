@@ -13,6 +13,10 @@ const jobsMigration = readFileSync(
   new URL("./migrations/0004_job_proposal_invariants.sql", import.meta.url),
   "utf8",
 );
+const contractsMigration = readFileSync(
+  new URL("./migrations/0005_contract_lifecycle.sql", import.meta.url),
+  "utf8",
+);
 
 describe("database migrations", () => {
   it("creates the marketplace domains and financial ledger tables", () => {
