@@ -37,6 +37,19 @@ describe("professional skills", () => {
     expect(duplicate.status).toBe(400);
     expect(connect).not.toHaveBeenCalled();
   });
+  it("limits a profile to twenty selected skills", async () => {
+    const connect = vi.fn();
+    const routes = createProfileRoutes({ connect } as unknown as Pool, authFor(userId));
+    const skillIds = Array.from({ length: 21 }, (_, index) =>
+      `10000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`);
+    const response = await routes.request("/me/skills", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ skillIds }),
+    });
+    expect(response.status).toBe(400);
+    expect(connect).not.toHaveBeenCalled();
+  });
+
   it("requires authentication for profile skill management", async () => {
     const connect = vi.fn();
     const routes = createProfileRoutes({ connect } as unknown as Pool, authFor(null));

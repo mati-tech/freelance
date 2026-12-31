@@ -82,7 +82,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
     }
     const result = await withUserTransaction(pool, userId, async (client) => {
       const profile = await client.query(
-        "SELECT id FROM profiles WHERE user_id = app_current_user_id() AND kind IN ('freelancer', 'both')",
+        "SELECT id FROM profiles WHERE user_id = app_current_user_id() AND kind IN ('freelancer', 'both') FOR UPDATE",
       );
       if (!profile.rows[0]) return { error: "freelancer_profile_required" as const };
       const skillIds = body.skillIds as string[];
