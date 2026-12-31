@@ -128,7 +128,7 @@ CREATE TABLE fee_ledger (
   contract_id uuid NOT NULL REFERENCES contracts(id) ON DELETE RESTRICT,
   payer_profile_id uuid NOT NULL REFERENCES profiles(id) ON DELETE RESTRICT,
   side fee_side NOT NULL,
-  fee_rate_basis_points integer NOT NULL DEFAULT 300 CHECK (fee_rate_basis_points = 300),
+  fee_rate_basis_points integer NOT NULL DEFAULT 300 CHECK (fee_rate_basis_points BETWEEN 0 AND 10000),
   basis_amount_minor bigint NOT NULL CHECK (basis_amount_minor >= 0),
   fee_amount_minor bigint NOT NULL CHECK (fee_amount_minor >= 0),
   currency char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
