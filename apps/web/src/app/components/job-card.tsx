@@ -21,7 +21,8 @@ export function JobCard({ job, apiBaseUrl }: { job: Job; apiBaseUrl: string }) {
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const amount = Number(form.get("amount"));
     const currency = String(form.get("currency") ?? "").trim().toUpperCase();
     const coverLetter = String(form.get("coverLetter") ?? "").trim();
@@ -55,7 +56,7 @@ export function JobCard({ job, apiBaseUrl }: { job: Job; apiBaseUrl: string }) {
         throw new Error(messages[result?.error] ?? "Could not submit your proposal.");
       }
       setNotice("Proposal submitted. You can track it in My proposals.");
-      event.currentTarget.reset();
+      formElement.reset();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not submit your proposal.");
     } finally {
