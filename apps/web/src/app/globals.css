@@ -110,3 +110,16 @@
 .portfolio-edit-card h3{margin:0;font-size:17px}
 .portfolio-edit-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:650px){.portfolio-grid{grid-template-columns:1fr}.portfolio-edit-actions{flex-direction:column}.portfolio-edit-actions .button{width:100%}}
+
+
+/* Professional skill chips and profile skill editor */
+.professional-skills,.profile-skills-manager{margin:34px 0}
+.professional-skills h2{margin:8px 0 14px;font-size:23px}
+.professional-skill-list{display:flex;flex-wrap:wrap;gap:8px}
+.professional-skill-chip{padding:7px 11px;border:1px solid var(--line);border-radius:24px;background:#fff;color:var(--ink);font-size:11px;font-weight:650}
+.profile-skills-manager{padding:28px 0;border-top:1px solid var(--line)}
+.profile-skill-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 22px}
+.profile-skill-option{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:11px}
+.profile-skill-option input{accent-color:var(--green)}
+.profile-skill-option span{overflow-wrap:anywhere}
+@media(max-width:650px){.profile-skill-options{grid-template-columns:repeat(2,minmax(0,1fr))}}

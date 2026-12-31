@@ -44,6 +44,7 @@ jobs:
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0006_fee_quotes.sql
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0007_content_reports.sql
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0008_portfolio_items.sql
+          psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0009_skill_catalog.sql
           test "$(psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity")" = "16"
       - name: Provision restricted database roles
         run: psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/tests/roles.setup.sql

@@ -1,0 +1,37 @@
+-- T-13: curated skill catalog used by freelancer profiles and discovery filters.
+BEGIN;
+INSERT INTO skills (name, slug) VALUES
+  ('Brand identity', 'brand-identity'),
+  ('Copywriting', 'copywriting'),
+  ('Content writing', 'content-writing'),
+  ('Customer support', 'customer-support'),
+  ('Data analysis', 'data-analysis'),
+  ('Digital marketing', 'digital-marketing'),
+  ('E-commerce', 'e-commerce'),
+  ('Front-end development', 'front-end-development'),
+  ('Full-stack development', 'full-stack-development'),
+  ('Graphic design', 'graphic-design'),
+  ('Illustration', 'illustration'),
+  ('Machine learning', 'machine-learning'),
+  ('Mobile app development', 'mobile-app-development'),
+  ('Motion graphics', 'motion-graphics'),
+  ('Photography', 'photography'),
+  ('Product management', 'product-management'),
+  ('Project management', 'project-management'),
+  ('Quality assurance', 'quality-assurance'),
+  ('Search engine optimization', 'seo'),
+  ('Shopify', 'shopify'),
+  ('Social media management', 'social-media-management'),
+  ('Translation', 'translation'),
+  ('UI/UX design', 'ui-ux-design'),
+  ('Video editing', 'video-editing'),
+  ('Virtual assistance', 'virtual-assistance'),
+  ('Web design', 'web-design'),
+  ('WordPress', 'wordpress'),
+  ('Back-end development', 'back-end-development'),
+  ('Bookkeeping', 'bookkeeping'),
+  ('Cybersecurity', 'cybersecurity'),
+  ('DevOps', 'devops'),
+  ('3D modelling', '3d-modelling')
+ON CONFLICT (slug) DO NOTHING;
+COMMIT;

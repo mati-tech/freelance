@@ -20,6 +20,8 @@ GRANT SELECT, INSERT ON profiles TO freelance_app_runtime;
 GRANT UPDATE (display_name, visibility, headline, bio, country_code, timezone,
               hourly_rate_minor, currency, updated_at) ON profiles TO freelance_app_runtime;
 GRANT REFERENCES ON "user" TO freelance_app_runtime;
+GRANT SELECT ON skills TO freelance_app_runtime;
+GRANT SELECT, INSERT, DELETE ON profile_skills TO freelance_app_runtime;
 
 GRANT SELECT ON jobs, proposals, contracts, reviews, fee_quotes, fee_ledger, content_reports TO freelance_app_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON portfolio_items TO freelance_app_runtime;

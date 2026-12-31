@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+type Skill = { id: string; name: string; slug: string };
+
 type PortfolioItem = { id: string; title: string; description: string; project_url: string | null; sort_order: number; created_at: string };
 
 type Review = { id: string; rating: number; comment: string | null; created_at: string; reviewer_name: string | null };
@@ -30,6 +32,11 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [skillCatalog, setSkillCatalog] = useState<Skill[]>([]);
+  const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([]);
+  const [skillsBusy, setSkillsBusy] = useState(false);
+  const [skillsNotice, setSkillsNotice] = useState("");
+  const [skillsError, setSkillsError] = useState("");
   const [portfolioError, setPortfolioError] = useState("");
   const [portfolioNotice, setPortfolioNotice] = useState("");
   const [portfolioBusy, setPortfolioBusy] = useState(false);
@@ -77,6 +84,17 @@ export default function ProfilePage() {
           if (portfolioResponse.ok) {
             const portfolioResult = await portfolioResponse.json();
             if (active) setPortfolio(portfolioResult.items as PortfolioItem[]);
+          }
+          const [catalogResponse, selectedResponse] = await Promise.all([
+            fetch(`${apiBaseUrl}/api/profiles/skills`),
+            fetch(`${apiBaseUrl}/api/profiles/me/skills`, { credentials: "include" }),
+          ]);
+          if (catalogResponse.ok && selectedResponse.ok) {
+            const [catalogResult, selectedResult] = await Promise.all([catalogResponse.json(), selectedResponse.json()]);
+            if (active) {
+              setSkillCatalog(catalogResult.skills as Skill[]);
+              setSelectedSkillIds((selectedResult.skills as Skill[]).map((item) => item.id));
+            }
           }
         }
       } catch (caught) {
@@ -192,6 +210,22 @@ export default function ProfilePage() {
     finally { setPortfolioBusy(false); }
   }
 
+  async function saveSkills() {
+    if (skillsBusy) return;
+    setSkillsBusy(true); setSkillsError(""); setSkillsNotice("");
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/profiles/me/skills`, {
+        method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skillIds: selectedSkillIds }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error ?? "Could not save your skills.");
+      setSelectedSkillIds((result.skills as Skill[]).map((item) => item.id));
+      setSkillsNotice("Your skills have been updated.");
+    } catch (caught) { setSkillsError(caught instanceof Error ? caught.message : "Could not save your skills."); }
+    finally { setSkillsBusy(false); }
+  }
+
   async function signOut() {
     await fetch(`${apiBaseUrl}/api/auth/sign-out`, {
       method: "POST",
@@ -262,6 +296,28 @@ export default function ProfilePage() {
             </label>
             <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes →"}</button>
           </form>
+        )}
+        {profile && (profile.kind === "freelancer" || profile.kind === "both") && (
+          <section className="profile-skills-manager">
+            <div className="profile-reviews-heading">
+              <div><p className="eyebrow">Help clients find you</p><h2>Your skills</h2></div>
+              <strong>{selectedSkillIds.length}<span> / 20</span></strong>
+            </div>
+            <p className="auth-description">Choose up to 20 skills that best describe the work you offer. Selected skills appear on your public profile and help clients filter the directory.</p>
+            {skillsError && <p className="form-error" role="alert">{skillsError}</p>}
+            {skillsNotice && <p className="form-notice" role="status">{skillsNotice}</p>}
+            <div className="profile-skill-options">
+              {skillCatalog.map((item) => <label className="profile-skill-option" key={item.id}>
+                <input type="checkbox" checked={selectedSkillIds.includes(item.id)} disabled={!selectedSkillIds.includes(item.id) && selectedSkillIds.length >= 20}
+                  onChange={(event) => setSelectedSkillIds((current) => event.target.checked
+                    ? [...current, item.id] : current.filter((id) => id !== item.id))} />
+                <span>{item.name}</span>
+              </label>)}
+            </div>
+            <button className="button button-primary" type="button" disabled={skillsBusy} onClick={() => void saveSkills()}>
+              {skillsBusy ? "Saving…" : "Save skills →"}
+            </button>
+          </section>
         )}
         {profile && (profile.kind === "freelancer" || profile.kind === "both") && (
           <section className="portfolio-manager">
