@@ -80,6 +80,71 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
     }
   });
 
+  routes.get("/:id/fee-quotes", async (context) => {
+    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
+    if (!userId) return context.json({ error: "unauthorized" }, 401);
+    const contractId = context.req.param("id");
+    if (!isUuid(contractId)) return context.json({ error: "invalid_contract_id" }, 400);
+
+    const result = await withUserTransaction(pool, userId, async (client) => client.query(
+      `SELECT id, contract_id, payer_profile_id, side, contract_amount_minor,
+              fee_base_minor, fee_rate_basis_points, fiat_fee_minor, currency,
+              fiat_decimals, token_symbol, token_contract, token_decimals,
+              rate_numerator::text AS rate_numerator,
+              rate_denominator::text AS rate_denominator,
+              rate_source, rate_observed_at,
+              token_amount_atomic::text AS token_amount_atomic,
+              fiat_rounding, token_rounding, quoted_at, expires_at,
+              status::text AS status, accepted_at, created_at
+       FROM fee_quotes
+       WHERE contract_id = $1 AND payer_profile_id = app_current_profile_id()
+       ORDER BY created_at DESC
+       LIMIT 20`,
+      [contractId],
+    ));
+    if ("error" in result) return context.json({ error: result.error }, 503);
+    return context.json({ feeQuotes: result.rows });
+  });
+
+  routes.post("/:id/fee-quotes/:quoteId/accept", async (context) => {
+    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
+    if (!userId) return context.json({ error: "unauthorized" }, 401);
+    const contractId = context.req.param("id");
+    const quoteId = context.req.param("quoteId");
+    if (!isUuid(contractId)) return context.json({ error: "invalid_contract_id" }, 400);
+    if (!isUuid(quoteId)) return context.json({ error: "invalid_fee_quote_id" }, 400);
+
+    try {
+      const result = await withUserTransaction(pool, userId, async (client) => {
+        const visible = await client.query(
+          `SELECT id FROM fee_quotes
+           WHERE id = $1 AND contract_id = $2
+             AND payer_profile_id = app_current_profile_id()`,
+          [quoteId, contractId],
+        );
+        if (!visible.rows[0]) return { error: "fee_quote_not_found" as const };
+        const accepted = await client.query(
+          "SELECT accepted.* FROM app_accept_fee_quote($1) AS accepted",
+          [quoteId],
+        );
+        return { feeQuote: accepted.rows[0] as Contract };
+      });
+      if ("error" in result) return context.json({ error: result.error }, 404);
+      return context.json({ feeQuote: result.feeQuote });
+    } catch (error) {
+      if (postgresCode(error) === "23514") {
+        return context.json({ error: "fee_quote_expired_or_unavailable" }, 409);
+      }
+      if (postgresCode(error) === "23505") {
+        return context.json({ error: "fee_ledger_already_exists" }, 409);
+      }
+      if (postgresCode(error) === "42501") {
+        return context.json({ error: "fee_quote_not_found" }, 404);
+      }
+      throw error;
+    }
+  });
+
   routes.get("/:id/reviews", async (context) => {
     const contractId = context.req.param("id");
     if (!isUuid(contractId)) return context.json({ error: "invalid_contract_id" }, 400);
