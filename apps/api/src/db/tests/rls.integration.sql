@@ -31,6 +31,11 @@ INSERT INTO profiles (id, user_id, kind, visibility, display_name) VALUES
 INSERT INTO app_admin_users (user_id)
 VALUES ('20000000-0000-4000-8000-000000000003');
 
+-- Disposable CI fixture only; production allowlist remains empty until owner approval.
+INSERT INTO fee_asset_allowlist (
+  network, network_environment, token_symbol, token_contract, token_decimals, enabled
+) VALUES ('tron', 'nile', 'TESTUSDT', 'TTestTokenContractAddress', 6, true);
+
 INSERT INTO jobs (id, client_profile_id, title, description, status) VALUES
   ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
    'Published test job', 'A sufficiently detailed test job description.', 'published'),
