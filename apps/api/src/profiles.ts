@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { getAuthenticatedUserId, isRecord, withUserTransaction, type Auth } from "./request-context.js";
+import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
 const profileColumns = `
   id, kind, visibility, display_name, headline, bio, country_code,
