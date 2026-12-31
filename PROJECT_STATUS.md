@@ -12,25 +12,21 @@
 ## Completed and merged
 - **T-01 — Project foundation:** merged to `main`.
 - **T-02 — Static frontend and Render API:** PR #2 merged; static export, API health endpoint, CORS allowlist, Docker build, and CI quality pipeline are in the repository.
+- **T-03 — Neon schema and initial RLS migration:** PR #3 merged as `65208e871294db140e527136706c1747ab198dfe`. The migration creates 11 RLS-enabled application tables, initial policies, indexes, constraints, and migration invariant tests. CI passed on the code commit before the final documentation-only updates.
 
-## In review
-- **T-03 — Neon schema and access control:** PR #3 contains the initial PostgreSQL migration, 11 RLS-enabled application tables, policies, indexes, constraints, and migration invariant tests.
-- **Latest observed CI:** successful for commit `0bd236bf86072fae3958eefeb0eb558603ec905d`. Lint, typecheck, migration against disposable PostgreSQL 17, tests, build, static export, and environment-file checks passed.
-- The migration has not been applied to Neon or any hosted database. PR #3 is not merged yet.
-
-## Not started
-- Authentication and user profiles (T-04).
-- Jobs and proposals (T-05).
-- Contract lifecycle and reviews (T-06).
-- Server-side TRON verification and fee collection (T-07).
-- Admin/moderation and launch readiness (T-08).
-- GitHub Pages / Render deployment activation.
+## Next
+- **T-04 — Authentication and profiles:** Better Auth integration, secure session handling, profile API, transaction-scoped database identity context, and behavioral RLS tests using a restricted role.
+- **T-05 — Jobs and proposals.**
+- **T-06 — Contract lifecycle and reviews.**
+- **T-07 — Server-side TRON verification and fee collection.**
+- **T-08 — Admin/moderation and launch readiness.**
+- GitHub Pages / Render deployment activation remains unconfigured and unapproved.
 
 ## Decisions and reviews still required
 - Exact TRC-20 asset allowlist and payment verification provider.
 - Fee basis, rounding, payment flow, and quote/acceptance UX.
 - Public frontend/API domains and secure cross-origin session strategy.
-- Behavioral RLS tests with a restricted non-owner API role; review grants, write-policy field boundaries, and security-definer functions before exposing authenticated data.
+- Behavioral RLS tests with a restricted non-owner API role; review grants, write-policy field boundaries, pool context isolation, and security-definer functions before exposing authenticated data.
 - Netherlands/EU legal and compliance review of the intended crypto fee collection model.
 
 ## Safety and infrastructure
