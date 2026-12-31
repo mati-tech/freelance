@@ -170,6 +170,41 @@ export class TronGridClient {
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
 
+  async getSolidifiedBlockNumber(): Promise<number> {
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        TRON_NILE_BASE_URL + "/walletsolidity/getnowblock",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            ...(this.apiKey ? { "TRON-PRO-API-KEY": this.apiKey } : {}),
+          },
+          body: "{}",
+          signal: AbortSignal.timeout(10_000),
+        },
+      );
+    } catch {
+      throw new TronGridError("tron_provider_unavailable", true);
+    }
+    if (response.status === 429 || response.status >= 500) {
+      throw new TronGridError("tron_provider_temporarily_unavailable", true);
+    }
+    if (!response.ok) throw new TronGridError("tron_provider_request_failed", false);
+    const body: unknown = await response.json().catch(() => null);
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      throw new TronGridError("invalid_tron_provider_response", true);
+    }
+    const header = (body as { block_header?: { raw_data?: { number?: unknown } } }).block_header;
+    const blockNumber = header?.raw_data?.number;
+    if (typeof blockNumber !== "number" || !Number.isSafeInteger(blockNumber) || blockNumber < 1) {
+      throw new TronGridError("invalid_solidified_block_height", true);
+    }
+    return blockNumber;
+  }
+
   async getSolidifiedTransactionInfo(transactionHash: string): Promise<SolidifiedTransactionInfo | null> {
     if (!/^[0-9a-fA-F]{64}$/.test(transactionHash)) {
       throw new TronGridError("invalid_transaction_hash", false);
