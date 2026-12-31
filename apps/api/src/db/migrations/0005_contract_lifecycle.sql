@@ -260,7 +260,8 @@ BEGIN
     RAISE EXCEPTION 'contract not found' USING ERRCODE = 'check_violation';
   END IF;
   IF current_contract.status <> 'active'
-    OR actor_profile NOT IN (current_contract.client_profile_id, current_contract.freelancer_profile_id) THEN
+    OR (actor_profile IS DISTINCT FROM current_contract.client_profile_id
+      AND actor_profile IS DISTINCT FROM current_contract.freelancer_profile_id) THEN
     RAISE EXCEPTION 'only an active contract party may confirm completion' USING ERRCODE = 'check_violation';
   END IF;
 
