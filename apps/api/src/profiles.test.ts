@@ -28,6 +28,7 @@ describe("public professional directory", () => {
     expect(sql).toContain("p.visibility = 'public'");
     expect(sql).toContain("p.kind IN ('freelancer', 'both')");
     expect(sql).toContain("s.slug = $3");
+    expect(sql).toContain("s.slug = $3");
     expect(values).toEqual(["designer", "NL", "ui-ux-design", 20]);
   });
 

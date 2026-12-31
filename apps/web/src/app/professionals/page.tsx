@@ -63,8 +63,10 @@ export default function ProfessionalsPage() {
 
   useEffect(() => {
     void load("", "", "", 1);
-    if (apiBaseUrl) void fetch(`${apiBaseUrl}/api/profiles/skills`).then((response) => response.json())
-      .then((result) => setSkillCatalog(result.skills as Skill[])).catch(() => undefined);
+    if (apiBaseUrl) void fetch(`${apiBaseUrl}/api/profiles/skills`)
+      .then(async (response) => response.ok ? response.json() : { skills: [] })
+      .then((result) => setSkillCatalog(Array.isArray(result.skills) ? result.skills as Skill[] : []))
+      .catch(() => undefined);
   }, [load]);
 
   function search(event: FormEvent<HTMLFormElement>) {
