@@ -51,7 +51,7 @@ describe.skipIf(!databaseConfigured)("Better Auth and profile integration", () =
       "Content-Type": "application/json",
     };
 
-    const created = await app.request("http://localhost:4000/api/profiles/", {
+    const created = await app.request("http://localhost:4000/api/profiles", {
       method: "POST",
       headers: cookieHeaders,
       body: JSON.stringify({ kind: "freelancer", displayName: "Integration User" }),
