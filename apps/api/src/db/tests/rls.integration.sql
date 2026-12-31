@@ -530,7 +530,7 @@ $$;
 
 RESET ROLE;
 SET LOCAL ROLE freelance_service;
-DO $
+DO $$
 DECLARE
   ledger_count integer;
 BEGIN
