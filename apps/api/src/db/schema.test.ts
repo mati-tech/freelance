@@ -55,7 +55,7 @@ describe("database migrations", () => {
     for (const table of ['"user"', '"session"', '"account"', '"verification"']) {
       expect(authMigration).toContain(`CREATE TABLE ${table}`);
     }
-    expect(authMigration).toContain('"id" uuid PRIMARY KEY');
+    expect(authMigration).toContain('"id" uuid PRIMARY KEY DEFAULT gen_random_uuid()');
     expect(authMigration).toContain('REFERENCES "user" ("id") ON DELETE CASCADE');
     expect(authMigration).toContain('ADD CONSTRAINT profiles_user_id_fkey');
   });
