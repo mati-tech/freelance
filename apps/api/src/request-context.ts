@@ -38,3 +38,10 @@ export async function withUserTransaction<T>(
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+export async function lockJobForMutation(client: PoolClient, jobId: string): Promise<void> {
+  await client.query(
+    "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+    [jobId],
+  );
+}
