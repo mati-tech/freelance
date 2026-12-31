@@ -44,7 +44,7 @@ export function createApp(
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     PUBLIC_SITE_DOMAIN: process.env.PUBLIC_SITE_DOMAIN,
-    NODE_ENV: process.env.NODE_ENV,
+    NODE_ENV: process.env.NODE_ENV ?? "production",
   },
 ) {
   const allowedOrigins = parseTrustedOrigins(env);
