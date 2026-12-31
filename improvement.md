@@ -34,19 +34,19 @@
 - **Severity:** High
 - **Finding:** Row-level security uses the transaction-local `app.user_id` setting to identify the authenticated user. Connection pools can leak session state if settings persist across requests.
 - **Fix:** Set identity transaction-locally after server-side authentication; use a non-owner API role without BYPASSRLS and a separate migration owner. Run every user-scoped query in that transaction.
-- **Status:** Implemented and exercised by T-04 profile integration tests; add pool-reset tests as more routes are introduced.
+- **Status:** Implemented and exercised by profile, job, and proposal integration tests; add pool-reset tests as more routes are introduced.
 
 ## IMP-07 — RLS behavior needs adversarial integration tests
 - **Severity:** High
-- **Finding:** Behavioral tests cover private/public profile visibility, cross-user profile insertion, privilege spoofing, service-only writes, admin allowlist access, and an authenticated profile flow, but not every policy or endpoint.
+- **Finding:** Behavioral tests now cover private/public and proposal-party profile visibility, job visibility, cross-user profile/job/proposal writes, privilege spoofing, service-only writes, job/proposal lifecycle triggers, and authenticated marketplace flows, but not every policy or endpoint.
 - **Fix:** Expand disposable-Postgres integration tests for all party access paths, lifecycle mutations, cross-user reads/writes, and pooled-connection context reset.
-- **Status:** Partially addressed by PRs #4 and #5; continue expanding tests with T-05 through T-08.
+- **Status:** Partially addressed by PRs #4 and #5; T-05 adds job/proposal cases. Continue expanding tests with T-06 through T-08.
 
 ## IMP-08 — Database write policies need field-level API safeguards
 - **Severity:** High
 - **Finding:** RLS policies authorize rows, not individual columns. A row-level UPDATE policy alone does not prevent an API handler from accepting changes to sensitive fields such as profile role, ownership references, proposal status, or contract/payment state.
-- **Fix:** Use explicit server-side input schemas and allowlisted update columns; keep lifecycle transitions and privileged fields in dedicated service-controlled operations. Add negative tests for attempted field tampering.
-- **Status:** Implemented for profile create/update routes and covered by API integration tests; extend to every new resource endpoint.
+- **Fix:** Use explicit server-side input schemas, column-level database grants, and database-enforced lifecycle transitions; keep privileged operations in dedicated service-controlled functions.
+- **Status:** Profile, job, and proposal routes use explicit field allowlists and column-limited runtime grants; T-05 adds job/proposal status triggers. Extend to contracts/payments in T-06/T-07.
 
 ## IMP-09 — Custom PostgreSQL settings are not privilege credentials
 - **Severity:** High
