@@ -8,7 +8,7 @@ CREATE UNIQUE INDEX proposals_one_accepted_per_job_idx
 CREATE OR REPLACE FUNCTION enforce_job_status_transition() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 DECLARE
   current_profile uuid;
 BEGIN
@@ -36,7 +36,7 @@ BEGIN
   RAISE EXCEPTION 'invalid job status transition'
     USING ERRCODE = 'check_violation';
 END
-$;
+$$;
 
 CREATE TRIGGER jobs_status_transition
   BEFORE UPDATE OF status ON jobs
