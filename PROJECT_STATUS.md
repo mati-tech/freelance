@@ -1,7 +1,7 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Contracts/reputation complete; testnet payment verification in progress
+**Stage:** Contracts/reputation complete; fiat-denominated fee conversion policy selected; testnet payment verification in progress
 
 ## Architecture
 - Static Next.js frontend → GitHub Pages (static export configured; deployment not enabled).
@@ -23,7 +23,7 @@
 - **T-07 — TRON payment verification and fee ledger:** PR #9 merged. A Nile-only verifier library now parses solidified TRON transaction receipts, validates successful TRC-20 Transfer events, and checks an explicit token allowlist, destination, and exact atomic amount. Payment-intent creation, persistent chain-event recording, fee-ledger settlement, and live payment acceptance are not implemented.
 
 ## Next
-- Finish T-07 idempotent database recording and testnet-only payment-intent verification after fee/conversion policy is decided.
+- Implement T-07 fiat-denominated fee calculation and stablecoin quote/invoice flow, then idempotent database recording and testnet-only payment-intent verification. The conversion model is selected; provider and quote mechanics remain open.
 - **T-08 — Admin/moderation and launch readiness.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
 
@@ -34,9 +34,8 @@
 - Complete Netherlands/EU legal and compliance review before live crypto fee collection.
 
 ## Product decisions still to finalize
-- Whether contract amounts remain fiat and crypto fees are converted at quote time, or contracts are denominated in a supported crypto asset.
-- Exact TRC-20 asset allowlist and payment verification provider.
-- Fee basis, rounding, exchange-rate source, quote expiry, payment flow, and fee settlement.
+- Exact TRC-20 stablecoin allowlist and payment verification provider.
+- Fee basis, rounding, exchange-rate source, quote expiry, payment timing, and fee settlement.
 - Refund/dispute handling and operational support model.
 
 ## Safety and infrastructure

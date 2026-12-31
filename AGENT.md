@@ -31,7 +31,9 @@ Owner / approval authority: mati-tech
 ## Product and fee policy
 - Account creation, profiles, browsing, job posting, applying, and hiring are free.
 - Initial service fee: 3% for the client and 3% for the freelancer on a successfully completed contract.
-- Fee base, rounding, fee-payment flow, supported assets, and confirmation thresholds remain to be explicitly specified before implementation.
+- Contract prices remain denominated in fiat (for example EUR or USD); they will not be crypto-denominated.
+- Each party's 3% fee is first calculated in the contract's fiat currency, then converted into an approved stablecoin when the fee quote/invoice is created.
+- Fee base, fiat/token rounding, exchange-rate source, quote expiry, payment timing, exact supported assets, and confirmation thresholds remain to be explicitly specified before invoices are implemented.
 - Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
 
 ## Contract lifecycle
@@ -103,5 +105,5 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
 - **T-05 — Jobs and proposals:** Complete; PR #6 merged.
 - **T-06 — Contracts and reputation:** Complete; PR #8 merged.
-- **T-07 — TRON payment verification and fee ledger:** In progress; PR #9 merged with Nile solidified receipt verifier and allowlist validation. Persisted verification, fee intent generation, fee-ledger settlement, and fiat/crypto conversion policy remain.
+- **T-07 — TRON payment verification and fee ledger:** In progress; PR #9 merged with Nile solidified receipt verifier and allowlist validation. Fiat-denominated contracts with stablecoin fee conversion at quote/invoice time are now the selected model. Persisted verification, quote-rate source, rounding, quote expiry, payment timing, supported assets, and fee-ledger settlement remain.
 - **T-08 — Admin, moderation, launch readiness:** Future; role-protected audited operations and readiness review.
