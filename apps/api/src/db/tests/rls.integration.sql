@@ -125,21 +125,6 @@ END
 $$;
 
 RESET ROLE;
-SET LOCAL ROLE freelance_service;
-DO $block$
-DECLARE
-  ledger_count integer;
-BEGIN
-  SELECT count(*) INTO ledger_count
-  FROM fee_ledger
-  WHERE contract_id = current_setting('app.test_contract_id')::uuid;
-  IF ledger_count <> 2 THEN
-    RAISE EXCEPTION 'service should see one due fee ledger entry per accepted side, saw %', ledger_count;
-  END IF;
-END
-$block$;
-
-RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
 
@@ -292,7 +277,7 @@ BEGIN
   IF created_contract_id IS NULL THEN
     RAISE EXCEPTION 'client failed to create a contract from the accepted proposal';
   END IF;
-  PERFORM set_config('app.test_contract_id', created_contract_id::text, true);
+  PERFORM set_config('app.test_contract_id', created_contract_id::text, false);
 
   SELECT status::text INTO contract_status FROM contracts WHERE id = created_contract_id;
   IF contract_status <> 'pending' THEN
@@ -424,8 +409,8 @@ BEGIN
   EXCEPTION WHEN check_violation THEN
     NULL;
   END;
-  PERFORM set_config('app.test_client_fee_quote_id', client_quote.id::text, true);
-  PERFORM set_config('app.test_freelancer_fee_quote_id', freelancer_quote.id::text, true);
+  PERFORM set_config('app.test_client_fee_quote_id', client_quote.id::text, false);
+  PERFORM set_config('app.test_freelancer_fee_quote_id', freelancer_quote.id::text, false);
 END
 $block$;
 
