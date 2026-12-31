@@ -34,19 +34,19 @@
 - **Severity:** High
 - **Finding:** Row-level security uses the transaction-local `app.user_id` setting to identify the authenticated user. Connection pools can leak session state if settings persist across requests.
 - **Fix:** Set identity transaction-locally after server-side authentication; use a non-owner API role without BYPASSRLS and a separate migration owner. Run every user-scoped query in that transaction.
-- **Status:** Implemented for profile routes; expand pool-isolation tests and apply the same helper to future endpoints.
+- **Status:** Implemented and exercised by T-04 profile integration tests; add pool-reset tests as more routes are introduced.
 
 ## IMP-07 — RLS behavior needs adversarial integration tests
 - **Severity:** High
-- **Finding:** Initial behavioral tests cover private/public profile visibility, cross-user profile insertion, privilege spoofing, and admin/service role checks, but not every policy or endpoint.
+- **Finding:** Behavioral tests cover private/public profile visibility, cross-user profile insertion, privilege spoofing, service-only writes, admin allowlist access, and an authenticated profile flow, but not every policy or endpoint.
 - **Fix:** Expand disposable-Postgres integration tests for all party access paths, lifecycle mutations, cross-user reads/writes, and pooled-connection context reset.
-- **Status:** Partially addressed by PR #4; continue expanding tests with T-04 through T-08.
+- **Status:** Partially addressed by PRs #4 and #5; continue expanding tests with T-05 through T-08.
 
 ## IMP-08 — Database write policies need field-level API safeguards
 - **Severity:** High
 - **Finding:** RLS policies authorize rows, not individual columns. A row-level UPDATE policy alone does not prevent an API handler from accepting changes to sensitive fields such as profile role, ownership references, proposal status, or contract/payment state.
 - **Fix:** Use explicit server-side input schemas and allowlisted update columns; keep lifecycle transitions and privileged fields in dedicated service-controlled operations. Add negative tests for attempted field tampering.
-- **Status:** Implemented for profile create/update routes; extend to every new resource endpoint.
+- **Status:** Implemented for profile create/update routes and covered by API integration tests; extend to every new resource endpoint.
 
 ## IMP-09 — Custom PostgreSQL settings are not privilege credentials
 - **Severity:** High
@@ -58,4 +58,4 @@
 - **Severity:** High
 - **Finding:** Better Auth email/password sign-up currently does not require email verification; no email delivery provider, resend flow, or password-reset flow is configured.
 - **Fix:** Select an email provider, implement verification and password-reset delivery, require verified email before public marketplace access, and test token expiry/replay behavior.
-- **Status:** Open; public production registration must remain disabled.
+- **Status:** Open; API blocks production authentication and public production registration must remain disabled.
