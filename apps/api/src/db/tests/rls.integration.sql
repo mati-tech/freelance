@@ -19,12 +19,14 @@ $$;
 INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES
   ('20000000-0000-4000-8000-000000000001', 'Test client', 'client@example.test', false),
   ('20000000-0000-4000-8000-000000000002', 'Private freelancer', 'freelancer@example.test', false),
-  ('20000000-0000-4000-8000-000000000003', 'Test admin', 'admin@example.test', true);
+  ('20000000-0000-4000-8000-000000000003', 'Test admin', 'admin@example.test', true),
+  ('20000000-0000-4000-8000-000000000004', 'Second freelancer', 'freelancer2@example.test', false);
 
 INSERT INTO profiles (id, user_id, kind, visibility, display_name) VALUES
   ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'client', 'public', 'Test client'),
   ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'freelancer', 'private', 'Private freelancer'),
-  ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', 'client', 'public', 'Test admin');
+  ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', 'client', 'public', 'Test admin'),
+  ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000004', 'freelancer', 'private', 'Second freelancer');
 
 INSERT INTO app_admin_users (user_id)
 VALUES ('20000000-0000-4000-8000-000000000003');
@@ -67,6 +69,22 @@ BEGIN
   IF visible_jobs <> 2 THEN
     RAISE EXCEPTION 'client should see own draft and published jobs, saw %', visible_jobs;
   END IF;
+
+  BEGIN
+    UPDATE jobs SET status = 'filled'
+    WHERE id = '30000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'client directly filled a job without proposal acceptance';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    UPDATE jobs SET client_profile_id = '10000000-0000-4000-8000-000000000002'
+    WHERE id = '30000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'runtime role changed job ownership';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   BEGIN
     PERFORM count(*) FROM app_admin_users;
@@ -169,6 +187,19 @@ $$;
 
 RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000004', true);
+INSERT INTO proposals (job_id, freelancer_profile_id, cover_letter, proposed_amount_minor, currency)
+VALUES (
+  '30000000-0000-4000-8000-000000000001',
+  app_current_profile_id(),
+  'I have delivered similar work and can provide a tested, maintainable implementation.',
+  118000,
+  'EUR'
+);
+
+DO $$
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
 
 DO $$
@@ -177,8 +208,8 @@ DECLARE
 BEGIN
   SELECT count(*) INTO visible_proposals FROM proposals
   WHERE job_id = '30000000-0000-4000-8000-000000000001';
-  IF visible_proposals <> 1 THEN
-    RAISE EXCEPTION 'job owner should see the proposal, saw %', visible_proposals;
+  IF visible_proposals <> 2 THEN
+    RAISE EXCEPTION 'job owner should see both proposals, saw %', visible_proposals;
   END IF;
 END
 $$;
@@ -195,10 +226,10 @@ BEGIN
   SELECT status::text INTO current_job_status FROM jobs
   WHERE id = '30000000-0000-4000-8000-000000000001';
   SELECT status::text INTO current_proposal_status FROM proposals
-  WHERE job_id = '30000000-0000-4000-8000-000000000001';
-
-  IF current_job_status <> 'filled' OR current_proposal_status <> 'accepted' THEN
-    RAISE EXCEPTION 'acceptance must fill the job and accept the proposal';
+  WHERE id = (SELECT id FROM proposals WHERE job_id = '30000000-0000-4000-8000-000000000001' AND status = 'accepted');
+  IF current_job_status <> 'filled' OR current_proposal_status <> 'accepted'
+    OR (SELECT count(*) FROM proposals WHERE job_id = '30000000-0000-4000-8000-000000000001' AND status = 'rejected') <> 1 THEN
+    RAISE EXCEPTION 'acceptance must fill the job, accept one proposal, and reject the other';
   END IF;
 END
 $$;
@@ -226,7 +257,7 @@ BEGIN
     RAISE EXCEPTION 'admin allowlist entry was not recognized';
   END IF;
   SELECT count(*) INTO visible_profiles FROM profiles;
-  IF visible_profiles <> 3 THEN
+  IF visible_profiles <> 4 THEN
     RAISE EXCEPTION 'admin should see all profiles, saw %', visible_profiles;
   END IF;
 END
