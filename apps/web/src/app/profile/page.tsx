@@ -65,7 +65,7 @@ export default function ProfilePage() {
           const reviewsResponse = await fetch(`${apiBaseUrl}/api/profiles/${loadedProfile.id}/reviews`);
           if (reviewsResponse.ok) {
             const reviewsResult = await reviewsResponse.json();
-            setReviews(reviewsResult.reviews as Review[]);
+            if (active) setReviews(reviewsResult.reviews as Review[]);
           }
         }
       } catch (caught) {
