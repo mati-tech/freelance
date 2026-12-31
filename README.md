@@ -9,7 +9,7 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Better Auth email/password registration and protected profiles.
 - Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
 - Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
-- No payment verification, custody, or escrow yet.
+- Initial Nile-only TRC-20 solidified receipt verifier library; no payment-intent creation or payment settlement is enabled.
 
 ## Architecture
 Browser → GitHub Pages (static frontend) → Render (API) → Neon Postgres.
@@ -48,6 +48,7 @@ CI uses a disposable PostgreSQL 17 service to apply migrations, provision restri
 - [Database and RLS](docs/database.md)
 - [Jobs and proposals](docs/jobs-and-proposals.md)
 - [Contracts and reviews](docs/contracts-and-reviews.md)
+- [Crypto payment safety and TRON verifier](docs/payments.md)
 - [Open improvements and risks](improvement.md)
 
 ## Safety and launch gates

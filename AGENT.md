@@ -16,7 +16,7 @@ Owner / approval authority: mati-tech
 | Authentication / profiles | Complete and merged (PR #5); production launch gates remain | `apps/api/src/auth.ts`, `apps/api/src/profiles.ts` |
 | Jobs / proposals | Complete and merged (PR #6) | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts` |
 | Contracts and reputation | Complete and merged (PR #8) | `apps/api/src/contracts.ts`, migration `0005` |
-| Crypto payment verification | Not started; live payments disabled | T-07 |
+| TRON payment verification | In progress on `feat/T-07-tron-testnet-verifier`; verifier library only | `apps/api/src/tron.ts` |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
 ## Architecture
@@ -26,7 +26,7 @@ Owner / approval authority: mati-tech
 - Authentication: Better Auth email/password on the API. Production requires separate auth/runtime database roles, custom same-site HTTPS domains, and an email verification/recovery provider.
 - Tests: Vitest plus disposable PostgreSQL/RLS and auth integration tests; Playwright later.
 - CI: GitHub Actions for lint, typecheck, tests, build, and disposable PostgreSQL migration/security validation. Docker for API.
-- Payments: TRON testnet-first, server-verified, explicit TRC-20 allowlist.
+- Payments: TRON Nile testnet only during T-07; server-verified, explicit TRC-20 allowlist, no live payments.
 
 ## Product and fee policy
 - Account creation, profiles, browsing, job posting, applying, and hiring are free.
@@ -35,7 +35,7 @@ Owner / approval authority: mati-tech
 - Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
 
 ## Contract lifecycle
-- Only the client can create a contract from their accepted proposal; agreed amount and currency are copied from the accepted proposal and immutable.
+- Only the client can create a contract from their accepted proposal; agreed amount and currency are copied from that proposal and immutable.
 - Contract starts pending; only the selected freelancer can accept it and activate work.
 - Client may cancel a pending contract before work starts.
 - Each party confirms completion independently; the contract becomes completed only after both confirmations.
@@ -45,6 +45,8 @@ Owner / approval authority: mati-tech
 
 ## Payment safety
 - Never store private keys or seed phrases; never trust client-submitted transaction hashes without independent server verification.
+- T-07 verifier reads solidified TRON Nile receipts only; it checks successful contract execution, the TRC-20 Transfer topic, allowlisted token contract, recipient, and exact atomic amount.
+- Token allowlist defaults to empty. No payment intent is created, no fee ledger row is marked paid, and no live/mainnet endpoint is enabled by this verifier-only milestone.
 - No custody, escrow, automatic release, refunds, or dispute adjudication without separate design, legal review, and explicit approval.
 - Payment functionality stays inert or testnet-only until explicit owner approval.
 - Contract completion is a marketplace workflow only; it does not move funds or create a payment entitlement.
@@ -100,6 +102,6 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-03a — Trusted database context hardening:** Complete; PR #4 merged.
 - **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
 - **T-05 — Jobs and proposals:** Complete; PR #6 merged.
-- **T-06 — Contracts and reputation:** Complete; PR #8 merged. Validated contract creation, freelancer acceptance, client cancellation while pending, mutual completion, and one public review per party.
-- **T-07 — TRON payment verification and fee ledger:** Next; testnet-only, allowlisted token checks, idempotency, and 3% fee entries for both parties. Live payments remain disabled until legal, token, provider, and fee-flow decisions are approved.
-- **T-08 — Admin, moderation, launch readiness:** role-protected audited operations and readiness review.
+- **T-06 — Contracts and reputation:** Complete; PR #8 merged.
+- **T-07 — TRON payment verification and fee ledger:** In progress; solidified Nile receipt verifier library and allowlist validation. Persisted verification, fee intent generation, and fee-ledger settlement remain.
+- **T-08 — Admin, moderation, launch readiness:** Future; role-protected audited operations and readiness review.
