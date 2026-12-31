@@ -57,3 +57,7 @@ GRANT EXECUTE ON FUNCTION app_create_fee_quote(
   uuid, fee_side, bigint, bigint, smallint, varchar, varchar, smallint,
   numeric, numeric, varchar, timestamptz, numeric, varchar, varchar, timestamptz
 ) TO freelance_service;
+
+-- Read-only dashboard functions perform their own allowlist check.
+GRANT EXECUTE ON FUNCTION app_admin_dashboard_overview() TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_recent_audit_events(integer) TO freelance_app_runtime;
