@@ -144,7 +144,7 @@ export default function ProfilePage() {
     <main className="profile-page">
       <header className="profile-header">
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
-        <div><button className="text-button" onClick={signOut}>Sign out</button></div>
+        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/post-job/">Post a job</Link><Link href="/my-jobs/">My jobs</Link><Link href="/my-proposals/">My proposals</Link><button className="text-button" onClick={signOut}>Sign out</button></nav>
       </header>
       <section className="profile-content">
         <p className="eyebrow">Your workspace</p>

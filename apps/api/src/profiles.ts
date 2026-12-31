@@ -1,45 +1,11 @@
 import { Hono } from "hono";
-import type { Pool, PoolClient } from "pg";
-import type { createAuth } from "./auth.js";
-
-type Auth = ReturnType<typeof createAuth>;
+import type { Pool } from "pg";
+import { getAuthenticatedUserId, isRecord, withUserTransaction, type Auth } from "./request-context.js";
 
 const profileColumns = `
   id, kind, visibility, display_name, headline, bio, country_code,
   timezone, hourly_rate_minor, currency, created_at, updated_at
 `;
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-async function getUserId(auth: Auth, headers: Headers): Promise<string | null> {
-  const session = await auth.api.getSession({ headers });
-  const userId = session?.user.id;
-  return typeof userId === "string" && uuidPattern.test(userId) ? userId : null;
-}
-
-async function withUserTransaction<T>(
-  pool: Pool,
-  userId: string,
-  work: (client: PoolClient) => Promise<T>,
-): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query("SELECT set_config('app.user_id', $1, true)", [userId]);
-    const result = await work(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function validNullableText(value: unknown, maxLength: number): value is string | null {
   return value === null || (typeof value === "string" && value.length <= maxLength);
@@ -49,7 +15,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
   const routes = new Hono();
 
   routes.get("/me", async (context) => {
-    const userId = await getUserId(auth, context.req.raw.headers);
+    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
     if (!userId) return context.json({ error: "unauthorized" }, 401);
 
     const profile = await withUserTransaction(pool, userId, async (client) => {
@@ -64,7 +30,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
   });
 
   routes.post("/", async (context) => {
-    const userId = await getUserId(auth, context.req.raw.headers);
+    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
     if (!userId) return context.json({ error: "unauthorized" }, 401);
 
     const body: unknown = await context.req.json().catch(() => null);
@@ -96,7 +62,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
   });
 
   routes.patch("/me", async (context) => {
-    const userId = await getUserId(auth, context.req.raw.headers);
+    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
     if (!userId) return context.json({ error: "unauthorized" }, 401);
 
     const body: unknown = await context.req.json().catch(() => null);

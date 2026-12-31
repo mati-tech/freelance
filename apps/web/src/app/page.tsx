@@ -13,7 +13,7 @@ export default function HomePage() {
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
         <nav aria-label="Main navigation">
           <Link href="/jobs/">Find work</Link>
-          <Link href="/professionals/">Find talent</Link>
+          <Link href="/post-job/">Post a job</Link>
         </nav>
         <div className="header-auth">
           <Link className="header-link" href="/sign-in/">Sign in</Link>

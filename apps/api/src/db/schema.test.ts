@@ -9,6 +9,10 @@ const authMigration = readFileSync(
   new URL("./migrations/0003_better_auth.sql", import.meta.url),
   "utf8",
 );
+const jobsMigration = readFileSync(
+  new URL("./migrations/0004_job_proposal_invariants.sql", import.meta.url),
+  "utf8",
+);
 
 describe("database migrations", () => {
   it("creates the marketplace domains and financial ledger tables", () => {
@@ -58,5 +62,14 @@ describe("database migrations", () => {
     expect(authMigration).toContain('"id" uuid PRIMARY KEY DEFAULT gen_random_uuid()');
     expect(authMigration).toContain('REFERENCES "user" ("id") ON DELETE CASCADE');
     expect(authMigration).toContain('ADD CONSTRAINT profiles_user_id_fkey');
+  });
+  it("enforces a single accepted proposal and server-owned status transitions", () => {
+    expect(jobsMigration).toContain("proposals_one_accepted_per_job_idx");
+    expect(jobsMigration).toContain("enforce_job_status_transition");
+    expect(jobsMigration).toContain("app_is_profile_party");
+    expect(jobsMigration).toContain("app_has_proposal_for_job");
+    expect(jobsMigration).toContain("enforce_proposal_status_transition");
+    expect(jobsMigration).toContain("close_job_after_proposal_acceptance");
+    expect(jobsMigration).toContain("SET status = 'filled'");
   });
 });
