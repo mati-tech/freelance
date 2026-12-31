@@ -59,3 +59,9 @@
 - **Finding:** Better Auth email/password sign-up currently does not require email verification; no email delivery provider, resend flow, or password-reset flow is configured.
 - **Fix:** Select an email provider, implement verification and password-reset delivery, require verified email before public marketplace access, and test token expiry/replay behavior.
 - **Status:** Open; API blocks production authentication and public production registration must remain disabled.
+
+## IMP-11 — Fee quote generation needs explicit inputs
+- **Severity:** Medium
+- **Finding:** Exact fee math exists, but an invoice must preserve the fiat fee base, fee rate, exchange-rate provenance, selected allowlisted token, rounding choices, and expiry so the payer can review what they are accepting.
+- **Fix:** Build a provider-neutral, side-effect-free quote model from explicit inputs; do not select a provider, token, fee base, rounding mode, or expiry implicitly.
+- **Status:** Quote-domain builder and unit tests are being added in T-07. Persistence, provider integration, and payer acceptance remain unimplemented.
