@@ -45,26 +45,6 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
   });
 
 
-  routes.get("/:id", async (context) => {
-    const profileId = context.req.param("id");
-    if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
-    const result = await pool.query(
-      `SELECT p.id, p.display_name, p.headline, p.bio, p.country_code,
-              p.timezone, p.hourly_rate_minor, p.currency,
-              COALESCE(ROUND(AVG(r.rating)::numeric, 2), 0) AS average_rating,
-              COUNT(r.id)::integer AS review_count
-       FROM profiles p
-       LEFT JOIN reviews r ON r.reviewee_profile_id = p.id
-       WHERE p.id = $1 AND p.visibility = 'public'
-         AND p.kind IN ('freelancer', 'both')
-       GROUP BY p.id
-       LIMIT 1`,
-      [profileId],
-    );
-    if (!result.rows[0]) return context.json({ error: "profile_not_found" }, 404);
-    return context.json({ profile: result.rows[0] });
-  });
-
   routes.get("/:id/reviews", async (context) => {
     const profileId = context.req.param("id");
     if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
@@ -97,6 +77,26 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
 
     if (!profile) return context.json({ error: "profile_not_found" }, 404);
     return context.json({ profile });
+  });
+
+  routes.get("/:id", async (context) => {
+    const profileId = context.req.param("id");
+    if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
+    const result = await pool.query(
+      `SELECT p.id, p.display_name, p.headline, p.bio, p.country_code,
+              p.timezone, p.hourly_rate_minor, p.currency,
+              COALESCE(ROUND(AVG(r.rating)::numeric, 2), 0) AS average_rating,
+              COUNT(r.id)::integer AS review_count
+       FROM profiles p
+       LEFT JOIN reviews r ON r.reviewee_profile_id = p.id
+       WHERE p.id = $1 AND p.visibility = 'public'
+         AND p.kind IN ('freelancer', 'both')
+       GROUP BY p.id
+       LIMIT 1`,
+      [profileId],
+    );
+    if (!result.rows[0]) return context.json({ error: "profile_not_found" }, 404);
+    return context.json({ profile: result.rows[0] });
   });
 
   routes.post("/", async (context) => {
