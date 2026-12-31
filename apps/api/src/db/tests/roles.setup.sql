@@ -14,9 +14,24 @@ END
 $$;
 
 GRANT USAGE ON SCHEMA public TO freelance_app_runtime, freelance_auth, freelance_service;
-GRANT SELECT, INSERT, UPDATE ON profiles TO freelance_app_runtime;
+
+-- App runtime can create rows but only update explicitly user-editable columns.
+GRANT SELECT, INSERT ON profiles TO freelance_app_runtime;
+GRANT UPDATE (display_name, visibility, headline, bio, country_code, timezone,
+              hourly_rate_minor, currency, updated_at) ON profiles TO freelance_app_runtime;
 GRANT REFERENCES ON "user" TO freelance_app_runtime;
+
+GRANT SELECT, INSERT ON jobs, proposals TO freelance_app_runtime;
+GRANT UPDATE (title, description, budget_min_minor, budget_max_minor, currency, status, updated_at)
+  ON jobs TO freelance_app_runtime;
+GRANT UPDATE (status, updated_at) ON proposals TO freelance_app_runtime;
 GRANT INSERT ON audit_events TO freelance_app_runtime;
+
+-- Auth role can mutate only the Better Auth tables.
 GRANT SELECT, INSERT, UPDATE, DELETE ON "user", "session", "account", "verification" TO freelance_auth;
 GRANT REFERENCES ON "user" TO freelance_auth;
-GRANT SELECT, INSERT, UPDATE, DELETE ON contracts, payment_intents, chain_transactions, fee_ledger, audit_events TO freelance_service;
+
+-- Trusted service role is separate from the normal runtime login.
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON contracts, payment_intents, chain_transactions, fee_ledger, audit_events
+  TO freelance_service;
