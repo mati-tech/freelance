@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Pool } from "pg";
 import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
@@ -6,7 +7,7 @@ type ContractRow = Record<string, unknown>;
 function codeOf(error: unknown): string | null {
   return typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : null;
 }
-function actionError(error: unknown): { error: string; status: number } | null {
+function actionError(error: unknown): { error: string; status: ContentfulStatusCode } | null {
   const code = codeOf(error);
   if (code === "23505") return { error: "contract_already_exists", status: 409 };
   if (code === "42501") return { error: "not_authorized", status: 403 };
