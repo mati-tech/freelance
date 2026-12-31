@@ -22,7 +22,8 @@ The verifier:
 ## Selected fee denomination policy
 - Contract amounts stay in their agreed fiat currency (for example EUR or USD), stored in minor units. Contracts will not become crypto-denominated.
 - The platform fee is 3% for the client and 3% for the freelancer on a successfully completed contract.
-- Each side's fee is calculated in the contract's fiat currency first, then converted to an approved stablecoin when that side's fee quote/invoice is created.
+- A fee quote is created only after both parties have independently confirmed contract completion. The exchange rate is captured and locked into that quote at creation; acceptance must occur before quote expiry.
+- Each side's fee is calculated in the contract's fiat currency first, then converted to an approved stablecoin using the quote-time exchange rate.
 - The quote should itemize contract amount, fee base, fee rate, fiat fee, selected stablecoin, exchange rate and direction, token amount, rounding policies, rate observation time, and expiry.
 - Rate source, token allowlist, fee base, rounding conventions, quote lifetime, and payment deadline remain explicit policy inputs. No defaults are inferred by the quote builder.
 
@@ -37,8 +38,17 @@ The verifier:
 
 The quote builder is a pure domain function. It does not fetch rates, decide the fee base or token, persist quotes, create invoices/payment intents, or accept payments. It rejects malformed IDs/amounts, a fee base larger than the contract amount, malformed currencies/token metadata, invalid timestamps, future-dated rates, and non-positive quote windows. The caller must pass a token selected from a server-controlled allowlist; no allowlist entries are configured by this work.
 
+## Persisted quote and acceptance lifecycle
+Migration `0006_fee_quotes.sql` adds an immutable quote snapshot containing the contract's fiat terms, explicit fee base/rate/rounding, selected token metadata, rational exchange rate and source timestamp, token atomic amount, quote time, and expiry. It only permits one active quote per contract side; an expired offer can be replaced, but an accepted quote cannot.
+
+- The service-only `app_create_fee_quote` function rejects contracts that are not completed, derives the payer profile and fiat contract amount/currency from the contract row, and persists the server-supplied calculation snapshot. It uses the database clock for quote time and validates the expiry window.
+- The authenticated payer can read only their own quotes through `GET /api/contracts/:id/fee-quotes` and accept one through `POST /api/contracts/:id/fee-quotes/:quoteId/accept`.
+- `app_accept_fee_quote` verifies the payer, completed contract, and unexpired offer. Acceptance is idempotent and creates a linked fiat-denominated `fee_ledger` row with status `due`.
+- Quote creation still requires a trusted service-role connection and a configured rate source/token allowlist. Neither is configured by this increment. The API does not expose a public quote-creation endpoint.
+- Quote acceptance does not create a crypto payment intent, verify a chain transfer, or mark the fee paid. Those are later T-07 steps.
+
 ## Remaining decisions before fee invoices
-- Define the fee base precisely and confirm when a quote is created in the contract lifecycle.
+- Define the fee base precisely; quote timing is now selected: only after mutual completion, with the exchange rate locked at quote creation.
 - Select a trustworthy exchange-rate source and define rate direction, timestamp freshness, spread, and provider-unavailable behavior.
 - Select the stablecoin allowlist and exact TRC-20 contracts/decimals per environment.
 - Approve fiat fee rounding, token atomic-unit rounding, minimum fee handling, and quote expiry.
@@ -46,4 +56,4 @@ The quote builder is a pure domain function. It does not fetch rates, decide the
 - Confirm whether the platform fee is paid as two separate invoices (one per party); this remains a design assumption, not a finalized operational rule.
 
 ## Next implementation
-After policy approval, add persisted quote/payment-intent records, explicit payer acceptance, idempotent `chain_transactions` recording, fee-ledger settlement, retry-safe confirmation handling, and Nile-only end-to-end coverage. Keep the token allowlist empty and live payments disabled until explicit approval.
+Next add the approved exchange-rate provider and server-controlled token allowlist, then create testnet payment intents from accepted quotes, record verified chain events idempotently, and settle the fee ledger only after solidified receipt verification. Keep the token allowlist empty and live payments disabled until explicit approval.
