@@ -26,3 +26,4 @@ jobs:
           if git ls-files --error-unmatch .env >/dev/null 2>&1; then
             echo "A real .env file must not be tracked"
             exit 1
+          fi
