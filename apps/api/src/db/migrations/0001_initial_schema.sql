@@ -183,7 +183,12 @@ AS $$ SELECT coalesce(current_setting('app.is_admin', true), 'false') = 'true' $
 
 CREATE FUNCTION app_is_service() RETURNS boolean
 LANGUAGE sql STABLE
-AS $$ SELECT coalesce(current_setting('app.is_service', true), 'false') = 'true' $$;
+AS $ SELECT coalesce(current_setting('app.is_service', true), 'false') = 'true' $;
+
+CREATE FUNCTION app_current_profile_kind() RETURNS profile_kind
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $ SELECT kind FROM profiles WHERE user_id = app_current_user_id() LIMIT 1 $;
 
 -- SECURITY DEFINER avoids recursive profile RLS evaluation. The API must set
 -- app.user_id only after authenticating the request; clients never connect to Postgres.
@@ -223,18 +228,29 @@ CREATE POLICY profile_skills_delete_self ON profile_skills FOR DELETE
 CREATE POLICY jobs_read ON jobs FOR SELECT
   USING (status = 'published' OR client_profile_id = app_current_profile_id() OR app_is_admin());
 CREATE POLICY jobs_insert_client ON jobs FOR INSERT
-  WITH CHECK (client_profile_id = app_current_profile_id() OR app_is_admin());
+  WITH CHECK (
+    (client_profile_id = app_current_profile_id() AND app_current_profile_kind() IN ('client', 'both'))
+    OR app_is_admin()
+  );
 CREATE POLICY jobs_update_client ON jobs FOR UPDATE
   USING (client_profile_id = app_current_profile_id() OR app_is_admin())
-  WITH CHECK (client_profile_id = app_current_profile_id() OR app_is_admin());
+  WITH CHECK (
+    (client_profile_id = app_current_profile_id() AND app_current_profile_kind() IN ('client', 'both'))
+    OR app_is_admin()
+  );
 
 CREATE POLICY proposals_read_parties ON proposals FOR SELECT
   USING (freelancer_profile_id = app_current_profile_id()
     OR EXISTS (SELECT 1 FROM jobs j WHERE j.id = job_id AND j.client_profile_id = app_current_profile_id())
     OR app_is_admin());
 CREATE POLICY proposals_insert_freelancer ON proposals FOR INSERT
-  WITH CHECK (freelancer_profile_id = app_current_profile_id()
-    AND EXISTS (SELECT 1 FROM jobs j WHERE j.id = job_id AND j.status = 'published'));
+  WITH CHECK (
+    freelancer_profile_id = app_current_profile_id()
+    AND app_current_profile_kind() IN ('freelancer', 'both')
+    AND EXISTS (SELECT 1 FROM jobs j
+      WHERE j.id = job_id AND j.status = 'published'
+      AND j.client_profile_id <> freelancer_profile_id)
+  );
 CREATE POLICY proposals_update_parties ON proposals FOR UPDATE
   USING (freelancer_profile_id = app_current_profile_id()
     OR EXISTS (SELECT 1 FROM jobs j WHERE j.id = job_id AND j.client_profile_id = app_current_profile_id())
