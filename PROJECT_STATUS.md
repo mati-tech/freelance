@@ -1,7 +1,7 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Core authentication and profile foundation complete
+**Stage:** Authentication and profiles complete; jobs/proposals in progress
 
 ## Architecture
 - Static Next.js frontend → GitHub Pages (static export configured; deployment not enabled).
@@ -14,12 +14,14 @@
 - **T-01 — Project foundation:** merged to `main`.
 - **T-02 — Static frontend and Render API:** PR #2 merged.
 - **T-03 — Neon schema and initial RLS migration:** PR #3 merged.
-- **T-03a — Trusted database context hardening:** PR #4 merged; migration `0002` and restricted-role RLS behavioral tests passed CI.
-- **T-04 — Authentication and profiles:** PR #5 merged as `3bd5e7edf37e67fc541dbce163f64d715e483a20`. Includes Better Auth email/password, UUID auth schema migration `0003`, Hono auth routes, session-protected profile endpoints, explicit field allowlists, static sign-up/sign-in/profile pages, separate auth/runtime database connections, and production launch guards. CI passed lint, typecheck, migrations, restricted-role RLS tests, Better Auth/profile integration tests, Next build, and static export.
+- **T-03a — Trusted database context hardening:** PR #4 merged.
+- **T-04 — Authentication and profiles:** PR #5 merged. Better Auth email/password, UUID auth schema migration `0003`, Hono auth routes, session-protected profile endpoints, explicit field allowlists, static sign-up/sign-in/profile pages, separate auth/runtime database connections, and production launch guards. CI passed lint, typecheck, migrations, restricted-role RLS tests, auth/profile integration, Next build, and static export.
+
+## In progress
+- **T-05 — Jobs and proposals:** feature branch `feat/T-05-jobs-proposals`. Implements public job search, client job creation and status lifecycle, freelancer proposals, client shortlist/accept/reject, private profile access between proposal parties, and database-enforced acceptance side effects. CI and review pending.
 
 ## Next
-- **T-05 — Jobs and proposals:** job creation/search and proposal lifecycle, with server-side authorization and RLS.
-- **T-06 — Contract lifecycle and reviews.**
+- **T-06 — Contract lifecycle and reviews.** Accepted proposals must become validated contracts before payment-fee workflows are implemented.
 - **T-07 — Server-side TRON verification and fee collection.**
 - **T-08 — Admin/moderation and launch readiness.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
