@@ -1,3 +1,3 @@
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import nextVitals from "eslint-config-next/core-web-vitals.js";
+import nextTs from "eslint-config-next/typescript.js";
 export default [...nextVitals, ...nextTs, { ignores: [".next/**", "out/**", "next-env.d.ts"] }];
