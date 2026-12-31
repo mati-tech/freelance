@@ -50,4 +50,4 @@
 - All pages are client-rendered within static-export routes; no Next.js server runtime is required.
 
 ## Deferred
-- Skills/category/location filters, pagination, saved jobs, messaging, attachments, profile portfolio, proposal editing, proposal expiry, contract creation, reviews, moderation, and payment fees are not implemented in T-05.
+- Skills/category/location filters, pagination, saved jobs, messaging, attachments, profile portfolio, proposal editing, and proposal expiry remain deferred. Contract creation and reviews are implemented in T-06; moderation and payment fees remain future work.
