@@ -1,7 +1,7 @@
 # Crypto payments and TRON verification
 
 ## Current state (T-07)
-The current T-07 branch adds a standalone, read-only TRON Nile verifier library. It is not yet mounted as a payment API and does not create payment intents, write chain transactions, update the fee ledger, or accept live payments.
+PR #9 merged a standalone, read-only TRON Nile verifier library as the first T-07 increment. It is not yet mounted as a payment API and does not create payment intents, write chain transactions, update the fee ledger, or accept live payments.
 
 The verifier:
 - Uses the Nile endpoint `https://nile.trongrid.io/walletsolidity/gettransactioninfobyid` only.
