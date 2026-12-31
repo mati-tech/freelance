@@ -7,21 +7,21 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Hono + TypeScript API for Render.
 - Neon/PostgreSQL schema with row-level security and separate authentication/runtime database roles.
 - Better Auth email/password registration and protected profiles.
-- Client job creation, publishing, pausing/cancelling, public search, freelancer proposals, client review, and proposal acceptance.
-- Acceptance closes the job and rejects competing open proposals in one database transaction.
-- No contract creation, payment verification, custody, or escrow yet.
+- Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
+- Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
+- No payment verification, custody, or escrow yet.
 
 ## Architecture
 Browser → GitHub Pages (static frontend) → Render (API) → Neon Postgres.
 
-The browser never connects directly to the database. Keep database URLs, auth secrets, and any future payment credentials on the API only.
+The browser never connects directly to the database. Keep database URLs, auth secrets, and any future payment credentials on the backend only.
 
 ## Local development
 1. Install Node.js 22+ and PostgreSQL 17+ (or use a disposable test database).
 2. Copy `apps/api/.env.example` to `apps/api/.env`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local`.
 4. Configure local auth/runtime database URLs and the Better Auth secret as described in [authentication](docs/authentication.md).
-5. Apply migrations `0001` through `0004` from `apps/api/src/db/migrations` to a disposable local database.
+5. Apply migrations `0001` through `0005` from `apps/api/src/db/migrations` to a disposable local database.
 6. Start the API and frontend from the repository root:
 
 ```bash
@@ -39,7 +39,7 @@ npm run build
 docker build -t freelance-api .
 ```
 
-CI uses a disposable PostgreSQL 17 service to apply migrations, provision restricted test roles, exercise RLS policies and lifecycle triggers, and run Better Auth, profile, jobs, and proposals integration tests.
+CI uses a disposable PostgreSQL 17 service to apply migrations, provision restricted test roles, exercise RLS policies and lifecycle functions, and run Better Auth plus marketplace integration tests.
 
 ## Documentation
 - [Project status](PROJECT_STATUS.md)
@@ -47,6 +47,7 @@ CI uses a disposable PostgreSQL 17 service to apply migrations, provision restri
 - [Authentication](docs/authentication.md)
 - [Database and RLS](docs/database.md)
 - [Jobs and proposals](docs/jobs-and-proposals.md)
+- [Contracts and reviews](docs/contracts-and-reviews.md)
 - [Open improvements and risks](improvement.md)
 
 ## Safety and launch gates
