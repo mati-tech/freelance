@@ -22,6 +22,8 @@ export default function MyProposalsPage() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busyId, setBusyId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -51,6 +53,28 @@ export default function MyProposalsPage() {
     return () => { active = false; };
   }, []);
 
+  async function withdraw(proposalId: string) {
+    setBusyId(proposalId);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/proposals/${proposalId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "withdrawn" }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error ?? "Could not withdraw proposal.");
+      setProposals((current) => current.map((proposal) => proposal.id === proposalId ? { ...proposal, status: "withdrawn" } : proposal));
+      setNotice("Proposal withdrawn.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not withdraw proposal.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   return (
     <main className="marketplace-page">
       <header className="profile-header">
@@ -61,6 +85,7 @@ export default function MyProposalsPage() {
         <p className="eyebrow">Keep track of your conversations</p>
         <h1>My <em>proposals.</em></h1>
         {error && <p className="form-error" role="alert">{error}</p>}
+        {notice && <p className="form-notice" role="status">{notice}</p>}
         {loading ? <p className="empty-state">Loading proposals…</p> : proposals.length === 0
           ? <p className="empty-state">You have not submitted any proposals yet. <Link href="/jobs/">Browse open jobs →</Link></p>
           : <div className="proposal-list">{proposals.map((proposal) => <article className="proposal-card" key={proposal.id}>
@@ -68,6 +93,7 @@ export default function MyProposalsPage() {
               <h2>{proposal.job_title}</h2><p className="proposal-job-status">Job status · {proposal.job_status}</p>
               <p>{proposal.cover_letter}</p>
               <strong>{(Number(proposal.proposed_amount_minor) / 100).toLocaleString(undefined, { style: "currency", currency: proposal.currency.trim() })}</strong>
+              {["submitted", "shortlisted"].includes(proposal.status) && <button className="text-button text-danger" disabled={busyId === proposal.id} onClick={() => withdraw(proposal.id)}>{busyId === proposal.id ? "Withdrawing…" : "Withdraw proposal"}</button>}
             </article>)}</div>}
       </section>
     </main>
