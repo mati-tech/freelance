@@ -40,13 +40,13 @@
 - **Severity:** High
 - **Finding:** Behavioral tests now cover private/public and proposal-party profile visibility, job visibility, cross-user profile/job/proposal writes, privilege spoofing, service-only writes, job/proposal lifecycle triggers, and authenticated marketplace flows, but not every policy or endpoint.
 - **Fix:** Expand disposable-Postgres integration tests for all party access paths, lifecycle mutations, cross-user reads/writes, and pooled-connection context reset.
-- **Status:** Partially addressed by PRs #4 and #5; T-05 adds job/proposal cases. Continue expanding tests with T-06 through T-08.
+- **Status:** PR #6 merged with job/proposal coverage. Continue expanding tests with T-06 through T-08.
 
 ## IMP-08 — Database write policies need field-level API safeguards
 - **Severity:** High
 - **Finding:** RLS policies authorize rows, not individual columns. A row-level UPDATE policy alone does not prevent an API handler from accepting changes to sensitive fields such as profile role, ownership references, proposal status, or contract/payment state.
 - **Fix:** Use explicit server-side input schemas, column-level database grants, and database-enforced lifecycle transitions; keep privileged operations in dedicated service-controlled functions.
-- **Status:** Profile, job, and proposal routes use explicit field allowlists and column-limited runtime grants; T-05 adds job/proposal status triggers. Extend to contracts/payments in T-06/T-07.
+- **Status:** Profile, job, and proposal routes use explicit field allowlists, column-limited runtime grants, per-job transaction locks, and database state triggers. Extend to contracts/payments in T-06/T-07.
 
 ## IMP-09 — Custom PostgreSQL settings are not privilege credentials
 - **Severity:** High
