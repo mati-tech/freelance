@@ -45,6 +45,7 @@ GRANT REFERENCES ON "user" TO freelance_auth;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON contracts, payment_intents, chain_transactions, fee_ledger, fee_quotes, audit_events
   TO freelance_service;
+GRANT SELECT ON fee_asset_allowlist TO freelance_service;
 GRANT EXECUTE ON FUNCTION app_create_fee_quote(
   uuid, fee_side, bigint, bigint, smallint, varchar, varchar, smallint,
   numeric, numeric, varchar, timestamptz, numeric, varchar, varchar, timestamptz
