@@ -15,6 +15,8 @@ Endpoints:
 - `GET /api/reports/admin?status=open` — list reports for an allowlisted moderator.
 - `PATCH /api/reports/admin/:id` — move an open report to reviewing, resolved, or dismissed.
 
+Allowlisted moderators can use the private static page at `/admin/reports/` to filter the queue, add an internal note, and apply one of those decisions. The page itself is not a security boundary: every read and write is authorized by the API and database RLS.
+
 ## Access control
 
 - `content_reports` has row-level security enabled.

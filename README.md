@@ -9,7 +9,7 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Better Auth email/password registration and protected profiles.
 - Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
 - Public professional directory with name/expertise search, country filtering, hourly-rate display, review summaries, and individual profile pages with public reviews.
-- Authenticated content reports for profiles, jobs, and reviews; reporter-only visibility and an allowlist-protected admin moderation queue with audit events.
+- Authenticated content reports for profiles, jobs, and reviews; reporter-only visibility, an allowlist-protected admin moderation queue, and a private moderator dashboard with audit events.
 - Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
 - Initial Nile-only TRC-20 solidified receipt verifier library; no payment-intent creation or payment settlement is enabled.
 
