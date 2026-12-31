@@ -53,7 +53,6 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
        WHERE j.status = 'published'
          AND ($1 = '' OR j.title ILIKE '%' || $1 || '%' OR j.description ILIKE '%' || $1 || '%')
        ORDER BY j.created_at DESC
-         LIMIT 50
        LIMIT $2`,
       [query, limit],
     );
@@ -74,7 +73,8 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
       const jobs = await client.query(
         `SELECT ${jobColumns} FROM jobs j
          WHERE j.client_profile_id = app_current_profile_id()
-         ORDER BY j.created_at DESC`,
+         ORDER BY j.created_at DESC
+         LIMIT 50`,
       );
       return { forbidden: false, jobs: jobs.rows };
     });
@@ -102,7 +102,8 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
          FROM proposals p
          LEFT JOIN profiles fp ON fp.id = p.freelancer_profile_id
          WHERE p.job_id = $1
-         ORDER BY p.created_at DESC`,
+         ORDER BY p.created_at DESC
+         LIMIT 100`,
         [jobId],
       );
       return proposals.rows;
