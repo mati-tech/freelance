@@ -4,7 +4,7 @@
 BEGIN;
 
 CREATE TABLE "user" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" text NOT NULL,
   "email" text NOT NULL UNIQUE,
   "emailVerified" boolean NOT NULL DEFAULT false,
@@ -14,7 +14,7 @@ CREATE TABLE "user" (
 );
 
 CREATE TABLE "session" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "expiresAt" timestamptz NOT NULL,
   "token" text NOT NULL UNIQUE,
   "createdAt" timestamptz NOT NULL DEFAULT now(),
@@ -25,7 +25,7 @@ CREATE TABLE "session" (
 );
 
 CREATE TABLE "account" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "accountId" text NOT NULL,
   "providerId" text NOT NULL,
   "userId" uuid NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
@@ -41,7 +41,7 @@ CREATE TABLE "account" (
 );
 
 CREATE TABLE "verification" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "identifier" text NOT NULL,
   "value" text NOT NULL,
   "expiresAt" timestamptz NOT NULL,
