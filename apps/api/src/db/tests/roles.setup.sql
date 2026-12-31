@@ -21,7 +21,8 @@ GRANT UPDATE (display_name, visibility, headline, bio, country_code, timezone,
               hourly_rate_minor, currency, updated_at) ON profiles TO freelance_app_runtime;
 GRANT REFERENCES ON "user" TO freelance_app_runtime;
 
-GRANT SELECT ON jobs, proposals, contracts, reviews TO freelance_app_runtime;
+GRANT SELECT ON jobs, proposals, contracts, reviews, fee_quotes TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_accept_fee_quote(uuid) TO freelance_app_runtime;
 GRANT INSERT ON reviews TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_create_contract_from_accepted_proposal(uuid) TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_accept_contract(uuid) TO freelance_app_runtime;
@@ -42,5 +43,9 @@ GRANT REFERENCES ON "user" TO freelance_auth;
 
 -- Trusted service role is separate from the normal runtime login.
 GRANT SELECT, INSERT, UPDATE, DELETE
-  ON contracts, payment_intents, chain_transactions, fee_ledger, audit_events
+  ON contracts, payment_intents, chain_transactions, fee_ledger, fee_quotes, audit_events
   TO freelance_service;
+GRANT EXECUTE ON FUNCTION app_create_fee_quote(
+  uuid, fee_side, bigint, bigint, smallint, varchar, varchar, smallint,
+  numeric, numeric, varchar, timestamptz, numeric, varchar, varchar, timestamptz
+) TO freelance_service;
