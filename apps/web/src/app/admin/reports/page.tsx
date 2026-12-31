@@ -88,9 +88,14 @@ export default function AdminReportsPage() {
         if (response.status === 403) throw new Error("Moderator access is required.");
         throw new Error(result?.error ?? "Could not update this report.");
       }
-      setReports((current) => current.map((report) => report.id === reportId
-        ? { ...report, status: result.report.status, moderator_note: result.report.moderator_note }
-        : report));
+      setReports((current) => {
+        const updated = current.map((report) => report.id === reportId
+          ? { ...report, status: result.report.status, moderator_note: result.report.moderator_note }
+          : report);
+        return filter !== "all" && status !== filter
+          ? updated.filter((report) => report.id !== reportId)
+          : updated;
+      });
       setNotice("Moderation decision saved and added to the audit log.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not update this report.");
