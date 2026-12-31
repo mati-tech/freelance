@@ -63,7 +63,7 @@ export default function PostJobPage() {
       if (!published.ok) {
         throw new Error("Your draft was saved, but it could not be published. Please try again from your job list.");
       }
-      router.push("/jobs/");
+      router.push("/my-jobs/");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not publish your job.");
