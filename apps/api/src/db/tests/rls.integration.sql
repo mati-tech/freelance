@@ -329,9 +329,9 @@ DO $block$
 BEGIN
   BEGIN
     PERFORM app_create_fee_quote(
-      current_setting('app.test_contract_id')::uuid, 'client', 120000, 3600, 2,
-      'TESTUSDT', 'TTestTokenContractAddress', 6, 11, 10, 'test-fixture',
-      now(), 39600000, 'half_up', 'up', now() + interval '15 minutes'
+      current_setting('app.test_contract_id')::uuid, 'client'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+      'TESTUSDT'::varchar, 'TTestTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+      now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
     );
     RAISE EXCEPTION 'service created a fee quote before mutual completion';
   EXCEPTION WHEN check_violation THEN
@@ -385,14 +385,14 @@ DECLARE
   target_contract uuid := current_setting('app.test_contract_id')::uuid;
 BEGIN
   SELECT * INTO client_quote FROM app_create_fee_quote(
-    target_contract, 'client', 120000, 3600, 2,
-    'TESTUSDT', 'TTestTokenContractAddress', 6, 11, 10, 'test-fixture',
-    now(), 39600000, 'half_up', 'up', now() + interval '15 minutes'
+    target_contract, 'client'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+    'TESTUSDT'::varchar, 'TTestTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+    now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
   );
   SELECT * INTO freelancer_quote FROM app_create_fee_quote(
-    target_contract, 'freelancer', 120000, 3600, 2,
-    'TESTUSDT', 'TTestTokenContractAddress', 6, 11, 10, 'test-fixture',
-    now(), 39600000, 'half_up', 'up', now() + interval '15 minutes'
+    target_contract, 'freelancer'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+    'TESTUSDT'::varchar, 'TTestTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+    now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
   );
   IF client_quote.contract_amount_minor <> 120000 OR client_quote.currency <> 'EUR'
     OR client_quote.fiat_fee_minor <> 3600 OR client_quote.token_amount_atomic <> 39600000 THEN
@@ -400,9 +400,9 @@ BEGIN
   END IF;
   BEGIN
     PERFORM app_create_fee_quote(
-      target_contract, 'client', 120000, 3600, 2,
-      'UNLISTED', 'TUnlistedTokenContractAddress', 6, 11, 10, 'test-fixture',
-      now(), 39600000, 'half_up', 'up', now() + interval '15 minutes'
+      target_contract, 'client'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+      'UNLISTED'::varchar, 'TUnlistedTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+      now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
     );
     RAISE EXCEPTION 'service created a quote for a token outside the allowlist';
   EXCEPTION WHEN check_violation THEN
