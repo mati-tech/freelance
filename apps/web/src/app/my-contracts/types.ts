@@ -1,0 +1,20 @@
+export type Contract = {
+  id: string;
+  job_id: string;
+  proposal_id: string;
+  client_profile_id: string;
+  freelancer_profile_id: string;
+  status: "pending" | "active" | "completed" | "cancelled";
+  agreed_amount_minor: string;
+  currency: string;
+  started_at: string | null;
+  completed_at: string | null;
+  client_completed_at: string | null;
+  freelancer_completed_at: string | null;
+  created_at: string;
+  job_title: string;
+  client_name: string | null;
+  freelancer_name: string | null;
+  viewer_role: "client" | "freelancer";
+  has_review: boolean;
+};
