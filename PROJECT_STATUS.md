@@ -1,7 +1,7 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Contracts/reputation complete; fee math, persisted quote snapshots, and payer acceptance in progress; testnet payment verification remains incomplete
+**Stage:** Core marketplace, contracts/reputation, fee math, and persisted post-completion fee quotes are implemented; testnet payment settlement remains incomplete
 
 ## Architecture
 - Static Next.js frontend → GitHub Pages (static export configured; deployment not enabled).
@@ -20,15 +20,14 @@
 - **T-06 — Contracts and reputation:** PR #8 merged; contract lifecycle, mutual completion, reviews, and restricted write functions are covered by CI.
 - **T-07 — Exact fee math:** PR #11 merged. Integer-only basis-point calculation and exact rational fiat-to-token conversion require explicit rounding.
 - **T-07 — Fee quote domain:** PR #12 merged. Pure quote builder and tests itemize fiat/token amounts from explicit inputs.
-- **T-07 — Persisted fee quotes and payer acceptance:** in progress on `feat/T-07-persist-completed-contract-fee-quotes`. Migration `0006` stores immutable quote snapshots only after mutual contract completion; authenticated parties can view and accept their own quote. Acceptance creates a linked fiat-denominated `fee_ledger` entry marked due. A TRON Nile token allowlist is present but empty by default; CI seeds only a disposable fake fixture. No quote provider, production token, payment intent, or chain settlement is enabled.
+- **T-07 — Persisted fee quotes and payer acceptance:** PR #13 merged. Migration `0006` stores immutable quote snapshots only after mutual contract completion; authenticated parties can view and accept their own quote. Acceptance creates a linked fiat-denominated `fee_ledger` entry marked due. A TRON Nile token allowlist is present but empty by default; CI seeds only a disposable fake fixture. No quote provider, production token, payment intent, or chain settlement is enabled.
 - **T-07 — TRON verifier:** PR #9 merged. Nile-only solidified receipt verification validates successful TRC-20 transfers against an explicit allowlist, destination, and exact atomic amount.
 
 ## In progress
-- **T-09 — Public professional profile pages:** individual profile details and public reviews are implemented on `feat/T-09-public-professional-profiles`; CI is being rerun against the latest main.
+- **T-09 — Public professional profile pages:** individual profile details and public reviews are implemented on `feat/T-09-public-professional-profiles`; CI is running against the latest main.
 
 ## Next
-- Finish and validate the persisted quote/acceptance PR.
-- Next: approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
+- Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
 - **T-08 — Admin/moderation and launch readiness.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
 
