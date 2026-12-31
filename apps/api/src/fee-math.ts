@@ -6,7 +6,7 @@ export type PositiveRational = {
 };
 
 function positiveInteger(value: string | bigint, code: string): bigint {
-  const parsed = typeof value === "bigint" ? value : /^\\d+$/.test(value) ? BigInt(value) : 0n;
+  const parsed = typeof value === "bigint" ? value : /^\d+$/.test(value) ? BigInt(value) : 0n;
   if (parsed <= 0n) throw new Error(code);
   return parsed;
 }
