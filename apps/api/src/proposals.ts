@@ -57,7 +57,7 @@ export function createProposalRoutes(pool: Pool, auth: Auth) {
          FROM proposals p
          JOIN jobs j ON j.id = p.job_id
          WHERE p.id = $1
-         FOR UPDATE OF p, j`,
+         FOR UPDATE OF p`,
         [proposalId],
       );
       const row = current.rows[0];
