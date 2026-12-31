@@ -161,6 +161,9 @@ describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integra
     });
     expect(duplicateProposal.status).toBe(409);
 
+    const freelancerProposalsBeforeDecision = await app.request("http://localhost:4000/api/proposals/mine", { headers: freelancerHeaders });
+    expect(freelancerProposalsBeforeDecision.status).toBe(200);
+
     const freelancerCannotAccept = await app.request(`http://localhost:4000/api/proposals/${proposalId}`, {
       method: "PATCH",
       headers: freelancerHeaders,
