@@ -210,6 +210,10 @@ BEGIN
   IF visible_proposals <> 2 THEN
     RAISE EXCEPTION 'job owner should see both proposals, saw %', visible_proposals;
   END IF;
+  SELECT count(*) INTO visible_proposals FROM profiles;
+  IF visible_proposals <> 4 THEN
+    RAISE EXCEPTION 'job owner should see private profiles of proposal parties, saw %', visible_proposals;
+  END IF;
 END
 $$;
 
@@ -233,6 +237,21 @@ BEGIN
   END IF;
 END
 $$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+DO $
+DECLARE
+  visible_jobs integer;
+BEGIN
+  SELECT count(*) INTO visible_jobs FROM jobs
+  WHERE id = '30000000-0000-4000-8000-000000000001';
+  IF visible_jobs <> 1 THEN
+    RAISE EXCEPTION 'freelancer should retain access to a job they applied to after it is filled';
+  END IF;
+END
+$;
 
 RESET ROLE;
 SET LOCAL ROLE freelance_service;
