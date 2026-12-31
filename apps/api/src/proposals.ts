@@ -49,47 +49,69 @@ export function createProposalRoutes(pool: Pool, auth: Auth) {
     }
     const nextStatus = body.status;
 
-    const result = await withUserTransaction(pool, userId, async (client) => {
-      const current = await client.query(
-        `SELECT p.id, p.job_id, p.freelancer_profile_id, p.status::text AS status,
-                j.client_profile_id, j.status::text AS job_status,
-                app_current_profile_id() AS current_profile_id
-         FROM proposals p
-         JOIN jobs j ON j.id = p.job_id
-         WHERE p.id = $1
-         FOR UPDATE OF p`,
-        [proposalId],
-      );
-      const row = current.rows[0];
-      if (!row) return { error: "proposal_not_found" as const };
+    let result: Awaited<ReturnType<typeof withUserTransaction<{ proposal: unknown } | { error: "proposal_not_found" | "invalid_proposal_status_transition" | "job_not_open_for_decisions" }>>>;
+    try {
+      result = await withUserTransaction(pool, userId, async (client) => {
+        // Read the proposal to identify its job, then lock the job before the proposal.
+        // This serializes decisions for a job and avoids competing acceptances deadlocking.
+        const reference = await client.query(
+          "SELECT job_id FROM proposals WHERE id = $1",
+          [proposalId],
+        );
+        if (!reference.rows[0]) return { error: "proposal_not_found" as const };
 
-      const isClient = row.current_profile_id === row.client_profile_id;
-      const isFreelancer = row.current_profile_id === row.freelancer_profile_id;
-      if (isClient) {
-        if (!["submitted", "shortlisted"].includes(row.status)
-          || !["shortlisted", "accepted", "rejected"].includes(nextStatus)) {
-          return { error: "invalid_proposal_status_transition" as const };
+        const job = await client.query(
+          `SELECT id, client_profile_id, status::text AS job_status
+           FROM jobs WHERE id = $1 FOR UPDATE`,
+          [reference.rows[0].job_id],
+        );
+        if (!job.rows[0]) return { error: "proposal_not_found" as const };
+
+        const current = await client.query(
+          `SELECT id, job_id, freelancer_profile_id, status::text AS status
+           FROM proposals WHERE id = $1 FOR UPDATE`,
+          [proposalId],
+        );
+        const row = current.rows[0];
+        if (!row) return { error: "proposal_not_found" as const };
+
+        const actor = await client.query("SELECT app_current_profile_id() AS current_profile_id");
+        const currentProfileId = actor.rows[0]?.current_profile_id;
+        const isClient = currentProfileId === job.rows[0].client_profile_id;
+        const isFreelancer = currentProfileId === row.freelancer_profile_id;
+
+        if (isClient) {
+          if (!["submitted", "shortlisted"].includes(row.status)
+            || !["shortlisted", "accepted", "rejected"].includes(nextStatus)) {
+            return { error: "invalid_proposal_status_transition" as const };
+          }
+          if (nextStatus !== "rejected" && job.rows[0].job_status !== "published") {
+            return { error: "job_not_open_for_decisions" as const };
+          }
+        } else if (isFreelancer) {
+          if (!["submitted", "shortlisted"].includes(row.status) || nextStatus !== "withdrawn") {
+            return { error: "invalid_proposal_status_transition" as const };
+          }
+        } else {
+          return { error: "proposal_not_found" as const };
         }
-        if (nextStatus !== "rejected" && row.job_status !== "published") {
-          return { error: "job_not_open_for_decisions" as const };
-        }
-      } else if (isFreelancer) {
-        if (!["submitted", "shortlisted"].includes(row.status) || nextStatus !== "withdrawn") {
-          return { error: "invalid_proposal_status_transition" as const };
-        }
-      } else {
-        return { error: "proposal_not_found" as const };
+
+        const updated = await client.query(
+          `UPDATE proposals SET status = $1, updated_at = now()
+           WHERE id = $2
+           RETURNING id, job_id, freelancer_profile_id, cover_letter,
+                     proposed_amount_minor, currency, status, created_at, updated_at`,
+          [nextStatus, proposalId],
+        );
+        return { proposal: updated.rows[0] };
+      });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error
+        && (error.code === "23505" || error.code === "23514")) {
+        return context.json({ error: "invalid_proposal_status_transition" }, 409);
       }
-
-      const updated = await client.query(
-        `UPDATE proposals SET status = $1, updated_at = now()
-         WHERE id = $2
-         RETURNING id, job_id, freelancer_profile_id, cover_letter,
-                   proposed_amount_minor, currency, status, created_at, updated_at`,
-        [nextStatus, proposalId],
-      );
-      return { proposal: updated.rows[0] };
-    });
+      throw error;
+    }
 
     if ("error" in result) {
       const status = result.error === "proposal_not_found" ? 404 : 409;
