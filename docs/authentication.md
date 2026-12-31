@@ -46,7 +46,7 @@ Production authentication is deliberately rejected unless:
 2. `PUBLIC_SITE_DOMAIN` is set;
 3. `BETTER_AUTH_URL` and every frontend origin use HTTPS subdomains of that same domain.
 
-The default GitHub Pages hostname and a default Render hostname are different sites. They are not an acceptable production cookie topology. Choose custom domains such as `app.example.com` and `api.example.com` before production auth is enabled. No DNS or deployment changes are made by this task.
+The default GitHub Pages hostname and a default Render hostname are different sites. They are not an acceptable production cookie topology. Choose custom domains such as `app.example.com` and `api.example.com` before production auth is enabled. Even after the domain checks pass, the API currently refuses to start auth in production until email verification and password-recovery delivery are implemented. No DNS or deployment changes are made by this task.
 
 ## Current limitations / launch gates
 - Email verification is not configured because no email delivery provider has been selected or connected. Email/password registration is currently a development/staging capability; do not open public production registration until verification email delivery, resend, and password-reset flows are implemented and tested.
