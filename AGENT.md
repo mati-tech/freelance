@@ -13,8 +13,8 @@ Owner / approval authority: mati-tech
 | Static frontend and Render API scaffold | Complete and merged (PR #2) | `apps/web`, `apps/api` |
 | Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
 | RLS trusted-context hardening and behavioral tests | Complete and merged (PR #4) | Migration `0002`, `apps/api/src/db/tests` |
-| Authentication / profiles | Implemented on feature branch; CI pending | T-04 |
-| Jobs / proposals / contracts | Not started | T-05 / T-06 |
+| Authentication / profiles | Complete and merged (PR #5); production launch gates remain | `apps/api/src/auth.ts`, `apps/api/src/profiles.ts`, `apps/web/src/app` |
+| Jobs / proposals / contracts | Next task | T-05 / T-06 |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
@@ -22,8 +22,8 @@ Owner / approval authority: mati-tech
 - Frontend: Next.js + TypeScript static export to GitHub Pages; no browser secrets.
 - Backend: Hono + Node.js TypeScript API on Render; owns authentication, authorization, validation, and business logic.
 - Database: Neon Postgres, API-only pooled connection; versioned SQL migrations in `apps/api/src/db/migrations`.
-- Authentication: Better Auth email/password on the API; production requires separate auth/runtime database roles, custom same-site HTTPS domains, and an email verification provider.
-- Tests: Vitest plus disposable PostgreSQL/RLS integration tests; Playwright later.
+- Authentication: Better Auth email/password on the API. Production requires separate auth/runtime database roles, custom same-site HTTPS domains, and an email verification/recovery provider.
+- Tests: Vitest plus disposable PostgreSQL/RLS and auth integration tests; Playwright later.
 - CI: GitHub Actions for lint, typecheck, tests, build, and disposable PostgreSQL migration/security validation. Docker for API.
 - Payments: TRON testnet-first, server-verified, explicit TRC-20 allowlist.
 
@@ -31,7 +31,7 @@ Owner / approval authority: mati-tech
 - Account creation, profiles, browsing, job posting, applying, and hiring are free.
 - Initial service fee: 3% for the client and 3% for the freelancer on a successfully completed contract.
 - Fee base, rounding, fee-payment flow, supported assets, and confirmation thresholds remain to be explicitly specified before implementation.
-- Show each party an itemized fee quote and obtain acceptance before contract activation.
+- Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
 
 ## Payment safety
 - Never store private keys or seed phrases; never trust client-submitted transaction hashes without independent server verification.
@@ -44,22 +44,30 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 - Frontend uses `output: "export"`; no Next.js server runtime, server actions, or request-time SSR.
 - Set `NEXT_PUBLIC_BASE_PATH=/freelance` for the GitHub Pages project URL; leave empty for a root/custom domain.
 - Render API binds to `PORT`, exposes `/health`, and uses explicit CORS origin allowlisting.
-- Neon connection string remains in Render secrets only.
+- Neon connection strings remain in Render secrets only.
 - No hosted services, deployment activation, DNS, secrets, or production resources without explicit owner approval.
 
 ## Setup and checks
+- Copy `apps/api/.env.example` to `apps/api/.env`; copy `apps/web/.env.example` to `apps/web/.env.local`.
 - `npm install`; `npm run dev`; `npm run dev:api`
 - `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`
 - `docker build -t freelance-api .`
 
 ## Database and authorization rules
 - The browser never connects directly to Postgres. All queries go through the API.
+- Better Auth uses a dedicated `AUTH_DATABASE_URL`; profile/business queries use the `DATABASE_URL` runtime role. In production these must be separate least-privilege credentials; migrations use a separate owner role.
 - Set only transaction-local `app.user_id` after server-side authentication; never derive it from request input.
 - Never trust `app.is_admin` or `app.is_service` custom settings. Admin membership comes from the protected `app_admin_users` table; service writes require effective PostgreSQL role `freelance_service`.
-- Use separate, server-only credentials for ordinary runtime and service database roles. The runtime role must not be a member of the service role, own tables, or have `BYPASSRLS`.
+- The runtime role must not own tables, have `BYPASSRLS`, or be a member of the service role.
 - Set user identity transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or explicit field-level update allowlists.
 - Expand behavioral RLS tests as policies and endpoints are added.
+
+## Authentication launch gates
+- Email verification, resend, and password recovery delivery are not configured. Registration is development/staging only.
+- Production auth is blocked in the API until email verification and recovery delivery exist.
+- Production auth also requires custom HTTPS frontend/API subdomains under one `PUBLIC_SITE_DOMAIN`; default GitHub Pages and Render hostnames are cross-site.
+- Do not provision custom domains, mail providers, or hosted infrastructure without explicit owner approval.
 
 ## Conventions and hard rules
 - One backlog task per branch and PR; conventional commits; strict TypeScript.
@@ -75,7 +83,7 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-02 — Static frontend and Render API:** Complete; PR #2 merged.
 - **T-03 — Neon schema and access control:** Complete; PR #3 merged.
 - **T-03a — Trusted database context hardening:** Complete; PR #4 merged. Expand RLS tests as new policies/endpoints are introduced.
-- **T-04 — Authentication and profiles:** In progress on `feat/T-04-auth-profiles`; Better Auth, UUID user IDs, protected profile API/UI, and transaction-scoped DB identity. Email verification and production mail delivery remain launch gates.
+- **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
 - **T-05 — Jobs and proposals:** Job creation/search and proposal lifecycle with server-side authorization.
 - **T-06 — Contracts and reputation:** Validated contract lifecycle and reviews.
 - **T-07 — TRON payment verification and fee ledger:** testnet-first, allowlisted token checks, idempotency, 3% fee entries for both parties.
