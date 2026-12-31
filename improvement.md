@@ -38,9 +38,9 @@
 
 ## IMP-07 — RLS behavior needs adversarial integration tests
 - **Severity:** High
-- **Finding:** The original T-03 CI only proved migration application and RLS enablement.
-- **Fix:** Run disposable-Postgres integration tests as restricted non-owner roles for private/public profile visibility, cross-user writes, admin/service privilege spoofing, and role-based access.
-- **Status:** Partially addressed in this branch; extend tests to every policy and new endpoint before production.
+- **Finding:** Initial behavioral tests cover private/public profile visibility, cross-user profile insertion, privilege spoofing, and admin/service role checks, but not every policy or endpoint.
+- **Fix:** Expand disposable-Postgres integration tests for all party access paths, lifecycle mutations, cross-user reads/writes, and pooled-connection context reset.
+- **Status:** Partially addressed by PR #4; continue expanding tests with T-04 through T-08.
 
 ## IMP-08 — Database write policies need field-level API safeguards
 - **Severity:** High
@@ -52,4 +52,4 @@
 - **Severity:** High
 - **Finding:** Any database role can set arbitrary two-part custom GUCs. Treating `app.is_admin` or `app.is_service` as trusted authorization flags would let a compromised runtime query spoof privileged context.
 - **Fix:** Admin membership must come from a protected database allowlist; trusted service writes must require a distinct effective PostgreSQL role. Only the authenticated user identity remains a transaction-local application context value.
-- **Status:** Addressed by migration `0002_harden_trusted_context.sql`; keep separate role credentials and test deployment grants before hosted use.
+- **Status:** Addressed by migration `0002_harden_trusted_context.sql` and PR #4; keep separate role credentials and test deployment grants before hosted use.
