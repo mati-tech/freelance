@@ -42,6 +42,22 @@ INSERT INTO jobs (id, client_profile_id, title, description, status) VALUES
   ('30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
    'Draft test job', 'A sufficiently detailed draft job description.', 'draft');
 
+-- Admin-only dashboard functions return aggregates and a minimal audit projection.
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000003', true);
+DO $
+DECLARE
+  overview jsonb;
+BEGIN
+  overview := app_admin_dashboard_overview();
+  IF (overview ->> 'members')::integer <> 4 THEN
+    RAISE EXCEPTION 'admin dashboard should count all four profiles';
+  END IF;
+  PERFORM * FROM app_admin_recent_audit_events(10);
+END
+$;
+RESET ROLE;
+
 SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
 SELECT set_config('app.is_admin', 'true', true);
@@ -66,6 +82,13 @@ BEGIN
   IF app_is_service() THEN
     RAISE EXCEPTION 'runtime role spoofed service status with a custom GUC';
   END IF;
+  BEGIN
+    PERFORM app_admin_dashboard_overview();
+    RAISE EXCEPTION 'non-admin read the admin dashboard';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
 
   SELECT count(*) INTO visible_profiles FROM profiles;
   IF visible_profiles <> 2 THEN
