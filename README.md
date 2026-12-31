@@ -21,7 +21,7 @@ npm run dev       # Next.js at http://localhost:3000
 npm run dev:api   # API at http://localhost:4000
 ```
 
-Copy `.env.example` to a local environment file and configure the API variables. For local auth, use a disposable PostgreSQL database and set `DATABASE_URL`, `BETTER_AUTH_SECRET` (at least 32 characters), and `BETTER_AUTH_URL=http://localhost:4000`. In local development, `AUTH_DATABASE_URL` may use the same disposable database URL.
+Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`; configure the local database and auth variables as described in [docs/authentication.md](docs/authentication.md). For local auth, use a disposable PostgreSQL database and set `DATABASE_URL`, `BETTER_AUTH_SECRET` (at least 32 characters), and `BETTER_AUTH_URL=http://localhost:4000`. In local development, `AUTH_DATABASE_URL` may use the same disposable database URL.
 
 The API exposes `GET /` and `GET /health`. Configure allowed origins with `FRONTEND_ORIGIN` or comma-separated `FRONTEND_ORIGINS`; default is localhost:3000.
 
