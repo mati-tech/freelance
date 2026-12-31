@@ -55,7 +55,7 @@ VALUES (
   'scam', 'Test report for RLS isolation.'
 );
 
-DO $
+DO $$
 DECLARE
   visible_profiles integer;
   visible_jobs integer;
@@ -145,7 +145,7 @@ RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
 
-DO $
+DO $$
 DECLARE
   visible_jobs integer;
 BEGIN
@@ -596,6 +596,6 @@ BEGIN
   VALUES (app_current_user_id(), 'content_report.moderated', 'content_report',
           '40000000-0000-4000-8000-000000000001');
 END
-$;
+$$;
 
 ROLLBACK;
