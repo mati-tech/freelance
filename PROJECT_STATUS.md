@@ -1,7 +1,7 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Jobs and proposals complete; contracts/reputation next
+**Stage:** Jobs/proposals complete; contracts/reputation in progress
 
 ## Architecture
 - Static Next.js frontend → GitHub Pages (static export configured; deployment not enabled).
@@ -16,10 +16,12 @@
 - **T-03 — Neon schema and initial RLS migration:** PR #3 merged.
 - **T-03a — Trusted database context hardening:** PR #4 merged.
 - **T-04 — Authentication and profiles:** PR #5 merged. Better Auth email/password, UUID auth schema migration `0003`, Hono auth routes, session-protected profile endpoints, explicit field allowlists, static sign-up/sign-in/profile pages, separate auth/runtime database connections, and production launch guards.
-- **T-05 — Jobs and proposals:** PR #6 merged as `b7d8ce95e3370f3459082077a0c73a3e781c1e7e`. Includes public job search, client job creation and lifecycle, freelancer proposals and withdrawal, client shortlist/accept/reject, client proposal workspace, private profile access between proposal parties, per-job advisory locks, and database-enforced state transitions. Latest CI passed lint, typecheck, all migrations, restricted-role RLS tests, marketplace integration tests, Next build, and static export.
+- **T-05 — Jobs and proposals:** PR #6 merged. Public job search, client job creation and lifecycle, freelancer proposals and withdrawal, client shortlist/accept/reject, private profile access between proposal parties, per-job advisory locks, and database-enforced state transitions.
+
+## In progress
+- **T-06 — Contracts and reputation:** branch `feat/T-06-contracts-reviews`. Adds contract creation from accepted proposals, freelancer acceptance, client cancellation before work starts, mutual completion confirmation, and one public review per party after completion. Migration `0005`, API/UI integration, RLS tests, and CI validation are in progress.
 
 ## Next
-- **T-06 — Contract lifecycle and reviews.** Convert accepted proposals into contracts, require freelancer acceptance, implement mutual completion confirmation, and allow each party to review the other after completion.
 - **T-07 — Server-side TRON verification and fee collection.**
 - **T-08 — Admin/moderation and launch readiness.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
@@ -27,7 +29,7 @@
 ## Production launch gates
 - Email verification, resend, and password-reset delivery are not configured; public registration is disabled in production.
 - Choose custom same-site HTTPS frontend/API domains under one registrable domain; default GitHub Pages and Render hostnames are rejected for production auth.
-- Provision and review separate app-runtime, auth, service, and migration database roles with least-privilege grants.
+- Provision and review separate app-runtime, auth, service, and migration database roles with least-privilege grants, including EXECUTE on contract lifecycle functions.
 - Complete Netherlands/EU legal and compliance review before live crypto fee collection.
 
 ## Product decisions still to finalize
@@ -36,4 +38,4 @@
 - Refund/dispute handling and operational support model.
 
 ## Safety and infrastructure
-No hosted infrastructure, production database, secrets, custom domains, email provider, or live payment integrations are provisioned. The MVP is not an escrow service and must not hold or transfer customer contract funds. No production migration or deployment is authorized by this status update.
+No hosted infrastructure, production database, secrets, custom domains, email provider, or live payment integrations are provisioned. Contract completion is not payment settlement. The MVP is not an escrow service and must not hold or transfer customer contract funds. No production migration or deployment is authorized by this status update.
