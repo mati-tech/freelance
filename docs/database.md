@@ -35,12 +35,13 @@ Do not point these commands at production. Production migrations require a separ
 - Better Auth uses a dedicated `AUTH_DATABASE_URL` to access only its four auth tables. The API uses `DATABASE_URL` for marketplace queries. In production these must be separate restricted credentials; migrations use a separate owner role.
 - After authenticating a request, the API must set transaction-local `app.user_id` to the verified auth subject before querying user-scoped rows. Never derive it from request input.
 - Profile, job, and proposal routes use a transaction-scoped helper that sets `app.user_id`, runs the query, and commits/rolls back before returning the connection to the pool.
+- Job creation/submission, job status updates, and proposal decisions acquire a transaction-scoped PostgreSQL advisory lock keyed by job ID. This serializes competing API operations for the same job; the database triggers and unique index remain the final invariant enforcement.
 - `app_is_admin()` reads the private `app_admin_users` allowlist through a fixed-search-path SECURITY DEFINER function. The allowlist has RLS enabled and no end-user policies; manage it only through reviewed privileged operations.
 - `app_is_service()` checks the effective PostgreSQL role name (`current_user = 'freelance_service'`). A custom setting such as `app.is_service=true` is not trusted.
 - The API database role must not own application tables and must not have `BYPASSRLS`. Use a separate migration-owner role.
 - Runtime grants are column-limited. Profiles cannot change owner or account kind; jobs cannot change owner; proposals cannot change owner/content or set status on insert. Proposal/job state changes are validated again by database triggers.
 - On proposal acceptance, a database trigger rejects other open proposals for that job and marks the job filled in the same transaction. A partial unique index prevents more than one accepted proposal per job.
-- Private profiles are visible to the other party after a proposal or contract relationship exists. A freelancer can continue viewing a job they applied to after it is paused or filled.
+- Private profiles are visible to the other party after a proposal or contract relationship exists. A freelancer can continue viewing a job they applied to after it is filled or paused.
 - Use transaction-local identity settings (`SET LOCAL` or `set_config(..., true)`) inside a transaction; do not leak one request's identity through a pooled connection.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or field-level update allowlists.
 
