@@ -12,9 +12,9 @@
 
 ## Completed and merged
 - **T-11 — Admin moderation dashboard:** PR #17 merged. Allowlisted moderators can review, filter, and record decisions on reports at `/admin/reports/`.
+- **T-12 — Freelancer portfolio projects:** PR #18 merged. Freelancers can manage up to 12 project summaries; public profiles display projects only when profile visibility is public.
 - **T-09 — Public professional profile pages:** PR #15 merged. Public directory, individual profiles, and public reviews are complete.
 - **T-10 — Content reporting and moderation:** PR #16 merged. Authenticated reports, reporter-only visibility, allowlist-protected moderation endpoints, audit events, and profile reporting are implemented.
-- **T-11 — Admin moderation dashboard:** PR #17 merged. Allowlisted moderators can review, filter, and record decisions on reports at `/admin/reports/`.
 - **T-01 — Project foundation:** merged.
 - **T-02 — Static frontend and Render API:** PR #2 merged.
 - **T-03 — Neon schema and initial RLS migration:** PR #3 merged.
@@ -28,12 +28,11 @@
 - **T-07 — TRON verifier:** PR #9 merged. Nile-only solidified receipt verification validates successful TRC-20 transfers against an explicit allowlist, destination, and exact atomic amount.
 
 ## In progress
-- **T-12 — Freelancer portfolio projects:** PR #18 merged. Freelancers can manage up to 12 project summaries; public profiles display projects only when profile visibility is public.
 - **T-13 — Professional skills and discovery:** implementing a curated skill catalog, owner-managed profile skills, and directory filters on `feat/T-13-professional-skills-discovery`.
 
 ## Next
 - Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
-- **T-08 — Admin/moderation and launch readiness.**
+- **Launch readiness:** complete email delivery, infrastructure, legal/compliance review, and operational procedures before production.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
 
 ## Production launch gates
