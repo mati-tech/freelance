@@ -52,10 +52,6 @@ CREATE POLICY fee_quotes_service_write ON fee_quotes FOR ALL
   USING (app_is_service() OR app_is_admin())
   WITH CHECK (app_is_service() OR app_is_admin());
 
-GRANT SELECT ON fee_quotes TO freelance_app_runtime;
-GRANT SELECT, INSERT, UPDATE, DELETE ON fee_quotes TO freelance_service;
-GRANT EXECUTE ON FUNCTION app_current_profile_id() TO freelance_service;
-
 CREATE FUNCTION app_create_fee_quote(
   target_contract uuid,
   target_side fee_side,
