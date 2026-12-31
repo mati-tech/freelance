@@ -8,9 +8,9 @@
 
 ## IMP-02 — Fee policy needs explicit acceptance semantics
 - **Severity:** Medium
-- **Finding:** Fiat-denominated contracts with stablecoin fee conversion at quote time are selected. Fee base, exchange-rate source, rounding, quote expiry, payment timing, and payer flow remain open.
+- **Finding:** Fiat-denominated contracts with stablecoin fee conversion are selected. Fee quotes are now created only after both parties confirm completion, and the exchange rate is locked at quote creation. Fee base, exchange-rate source, rounding, quote expiry, payment deadline, and supported assets remain open.
 - **Fix:** Present each party with an itemized quote showing fiat contract amount, 3% fee, fiat fee amount, stablecoin, rate, token amount, and expiry; require explicit acceptance before payment is treated as due.
-- **Status:** Partially resolved; conversion model selected and exact integer/rational calculation primitives added. Operational quote policy remains open.
+- **Status:** Partially resolved; quote timing is decided, exact integer/rational calculations are merged, and the current T-07 increment persists post-completion quote snapshots with payer-only acceptance. Rate provider, asset allowlist, fee base, rounding and expiry policy remain open.
 
 ## IMP-03 — TRON token allowlist is undecided
 - **Severity:** Medium
@@ -64,4 +64,4 @@
 - **Severity:** Medium
 - **Finding:** Exact fee math exists, but an invoice must preserve the fiat fee base, fee rate, exchange-rate provenance, selected allowlisted token, rounding choices, and expiry so the payer can review what they are accepting.
 - **Fix:** Build a provider-neutral, side-effect-free quote model from explicit inputs; do not select a provider, token, fee base, rounding mode, or expiry implicitly.
-- **Status:** Quote-domain builder and unit tests are being added in T-07. Persistence, provider integration, and payer acceptance remain unimplemented.
+- **Status:** Quote-domain builder merged in PR #12. Current T-07 increment adds persistence and payer acceptance; rate provider and token allowlist remain unconfigured.

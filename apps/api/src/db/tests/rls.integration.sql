@@ -31,6 +31,11 @@ INSERT INTO profiles (id, user_id, kind, visibility, display_name) VALUES
 INSERT INTO app_admin_users (user_id)
 VALUES ('20000000-0000-4000-8000-000000000003');
 
+-- Disposable CI fixture only; production allowlist remains empty until owner approval.
+INSERT INTO fee_asset_allowlist (
+  network, network_environment, token_symbol, token_contract, token_decimals, enabled
+) VALUES ('tron', 'nile', 'TESTUSDT', 'TTestTokenContractAddress', 6, true);
+
 INSERT INTO jobs (id, client_profile_id, title, description, status) VALUES
   ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
    'Published test job', 'A sufficiently detailed test job description.', 'published'),
@@ -272,7 +277,7 @@ BEGIN
   IF created_contract_id IS NULL THEN
     RAISE EXCEPTION 'client failed to create a contract from the accepted proposal';
   END IF;
-  PERFORM set_config('app.test_contract_id', created_contract_id::text, true);
+  PERFORM set_config('app.test_contract_id', created_contract_id::text, false);
 
   SELECT status::text INTO contract_status FROM contracts WHERE id = created_contract_id;
   IF contract_status <> 'pending' THEN
@@ -317,12 +322,29 @@ BEGIN
   END IF;
 END
 $$;
+-- Fee quotes can only be created after both parties confirm contract completion.
+RESET ROLE;
+SET LOCAL ROLE freelance_service;
+DO $block$
+BEGIN
+  BEGIN
+    PERFORM app_create_fee_quote(
+      current_setting('app.test_contract_id')::uuid, 'client'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+      'TESTUSDT'::varchar, 'TTestTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+      now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
+    );
+    RAISE EXCEPTION 'service created a fee quote before mutual completion';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$block$;
 
 RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
 
-DO $$
+DO $block$
 DECLARE
   test_contract_id uuid := current_setting('app.test_contract_id')::uuid;
   contract_status text;
@@ -331,6 +353,110 @@ BEGIN
   SELECT status::text INTO contract_status FROM contracts WHERE id = test_contract_id;
   IF contract_status <> 'completed' THEN
     RAISE EXCEPTION 'contract should complete only after both parties confirm';
+  END IF;
+
+  BEGIN
+    INSERT INTO fee_quotes (
+      contract_id, payer_profile_id, side, contract_amount_minor, fee_base_minor,
+      fee_rate_basis_points, fiat_fee_minor, currency, fiat_decimals,
+      token_symbol, token_contract, token_decimals, rate_numerator, rate_denominator,
+      rate_source, rate_observed_at, token_amount_atomic, fiat_rounding, token_rounding,
+      quoted_at, expires_at
+    ) VALUES (
+      test_contract_id, app_current_profile_id(), 'client', 120000, 120000,
+      300, 3600, 'EUR', 2, 'TESTUSDT', 'TTestTokenContractAddress', 6,
+      11, 10, 'test-fixture', now(), 39600000, 'half_up', 'up',
+      now(), now() + interval '15 minutes'
+    );
+    RAISE EXCEPTION 'runtime role directly inserted a fee quote';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$block$;
+
+-- The trusted service persists a separate quote for each payer. Contract fiat terms are copied from the completed contract.
+RESET ROLE;
+SET LOCAL ROLE freelance_service;
+DO $block$
+DECLARE
+  client_quote fee_quotes%ROWTYPE;
+  freelancer_quote fee_quotes%ROWTYPE;
+  target_contract uuid := current_setting('app.test_contract_id')::uuid;
+BEGIN
+  SELECT * INTO client_quote FROM app_create_fee_quote(
+    target_contract, 'client'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+    'TESTUSDT'::varchar, 'TTestTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+    now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
+  );
+  SELECT * INTO freelancer_quote FROM app_create_fee_quote(
+    target_contract, 'freelancer'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+    'TESTUSDT'::varchar, 'TTestTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+    now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
+  );
+  IF client_quote.contract_amount_minor <> 120000 OR client_quote.currency <> 'EUR'
+    OR client_quote.fiat_fee_minor <> 3600 OR client_quote.token_amount_atomic <> 39600000 THEN
+    RAISE EXCEPTION 'quote did not preserve fiat terms and exact token conversion';
+  END IF;
+  BEGIN
+    PERFORM app_create_fee_quote(
+      target_contract, 'client'::fee_side, 120000::bigint, 3600::bigint, 2::smallint,
+      'UNLISTED'::varchar, 'TUnlistedTokenContractAddress'::varchar, 6::smallint, 11::numeric, 10::numeric, 'test-fixture'::varchar,
+      now(), 39600000::numeric, 'half_up'::varchar, 'up'::varchar, now() + interval '15 minutes'
+    );
+    RAISE EXCEPTION 'service created a quote for a token outside the allowlist';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+  PERFORM set_config('app.test_client_fee_quote_id', client_quote.id::text, false);
+  PERFORM set_config('app.test_freelancer_fee_quote_id', freelancer_quote.id::text, false);
+END
+$block$;
+
+-- A quote can be accepted only by its named payer. Acceptance is idempotent.
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+DO $block$
+BEGIN
+  BEGIN
+    PERFORM app_accept_fee_quote(current_setting('app.test_client_fee_quote_id')::uuid);
+    RAISE EXCEPTION 'freelancer accepted the client fee quote';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  PERFORM app_accept_fee_quote(current_setting('app.test_freelancer_fee_quote_id')::uuid);
+  PERFORM app_accept_fee_quote(current_setting('app.test_freelancer_fee_quote_id')::uuid);
+END
+$block$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
+DO $block$
+DECLARE
+  accepted fee_quotes%ROWTYPE;
+  ledger_count integer;
+  test_contract_id uuid := current_setting('app.test_contract_id')::uuid;
+BEGIN
+  SELECT * INTO accepted FROM app_accept_fee_quote(
+    current_setting('app.test_client_fee_quote_id')::uuid
+  );
+  IF accepted.status <> 'accepted' OR accepted.accepted_at IS NULL THEN
+    RAISE EXCEPTION 'client fee quote was not accepted';
+  END IF;
+  PERFORM app_accept_fee_quote(current_setting('app.test_client_fee_quote_id')::uuid);
+  SELECT count(*) INTO ledger_count FROM fee_ledger WHERE contract_id = test_contract_id;
+  IF ledger_count <> 1 THEN
+    RAISE EXCEPTION 'client should see only their own due fee ledger entry, saw %', ledger_count;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM fee_ledger
+    WHERE contract_id = test_contract_id
+      AND quote_id = current_setting('app.test_client_fee_quote_id')::uuid
+      AND status = 'due' AND fee_amount_minor = 3600
+  ) THEN
+    RAISE EXCEPTION 'client acceptance must create a linked fiat-denominated due ledger entry';
   END IF;
 
   INSERT INTO reviews (contract_id, reviewer_profile_id, reviewee_profile_id, rating, comment)
@@ -353,7 +479,7 @@ BEGIN
     NULL;
   END;
 END
-$$;
+$block$;
 
 RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
@@ -405,9 +531,17 @@ $$;
 RESET ROLE;
 SET LOCAL ROLE freelance_service;
 DO $$
+DECLARE
+  ledger_count integer;
 BEGIN
   IF NOT app_is_service() THEN
     RAISE EXCEPTION 'dedicated service role was not recognized';
+  END IF;
+  SELECT count(*) INTO ledger_count
+  FROM fee_ledger
+  WHERE contract_id = current_setting('app.test_contract_id')::uuid;
+  IF ledger_count <> 2 THEN
+    RAISE EXCEPTION 'service should see one due fee ledger entry per accepted side, saw %', ledger_count;
   END IF;
 END
 $$;

@@ -17,7 +17,7 @@ Owner / approval authority: mati-tech
 | Jobs / proposals | Complete and merged (PR #6) | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts` |
 | Contracts and reputation | Complete and merged (PR #8) | `apps/api/src/contracts.ts`, migration `0005` |
 | TRON payment verification | Nile verifier foundation complete and merged (PR #9); payment-intent/ledger flow pending | `apps/api/src/tron.ts`, `docs/payments.md` |
-| Fee quote domain | Provider-neutral pure quote builder and tests in current T-07 PR | `apps/api/src/fee-quotes.ts`, `fee-quotes.test.ts` |
+| Fee quote domain and persistence | Pure quote builder merged (PR #12); persisted quote snapshots and payer acceptance in current T-07 PR | `apps/api/src/fee-quotes.ts`, migration `0006_fee_quotes.sql`, `contracts.ts` |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
 ## Architecture
@@ -33,11 +33,13 @@ Owner / approval authority: mati-tech
 - Account creation, profiles, browsing, job posting, applying, and hiring are free.
 - Initial service fee: 3% for the client and 3% for the freelancer on a successfully completed contract.
 - Contract prices remain denominated in fiat (for example EUR or USD); they will not be crypto-denominated.
-- Each party's 3% fee is first calculated in the contract's fiat currency, then converted into an approved stablecoin when the fee quote/invoice is created.
-- Fee base, fiat/token rounding, exchange-rate source, quote expiry, payment timing, exact supported assets, and confirmation thresholds remain to be explicitly specified before invoices are implemented.
+- Each party's 3% fee is calculated in the contract's fiat currency and converted into an approved stablecoin only after both parties independently confirm contract completion.
+- The exchange rate is captured and locked when the post-completion fee quote is created; the payer must explicitly accept the unexpired quote before the fee ledger records the fiat amount as due.
+- Fee base, fiat/token rounding, exchange-rate source/freshness/spread, quote expiry, payment deadline, exact supported assets, and confirmation thresholds remain explicit owner decisions.
 - `apps/api/src/fee-math.ts` provides integer-only fee calculation and rational-rate conversion primitives. Rounding is an explicit required argument; do not introduce defaults until the owner approves a convention.
-- `apps/api/src/fee-quotes.ts` builds itemized quotes from explicit fee-base, rate, token, rounding, source-timestamp, and expiry inputs. It does not fetch rates, persist quotes, create invoices, or initiate payments.
-- Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
+- `apps/api/src/fee-quotes.ts` builds itemized quotes from explicit fee-base, rate, token, rounding, source-timestamp, and expiry inputs.
+- Migration `0006_fee_quotes.sql` stores the immutable quote snapshot after contract completion. `fee_asset_allowlist` is empty by default and the quote-creation function checks exact token symbol/contract/decimals against the enabled TRON Nile entries. `app_create_fee_quote` is service-role-only; `app_accept_fee_quote` is payer-authorized and idempotent, creating a fiat-denominated due ledger row. CI seeds only a disposable fake token fixture.
+- Authenticated API routes let each payer list and accept only their own quotes. Quote creation still needs a configured server-side rate provider and allowlisted token; no public quote-creation endpoint exists.
 
 ## Contract lifecycle
 - Only the client can create a contract from their accepted proposal; agreed amount and currency are copied from that proposal and immutable.
@@ -54,7 +56,7 @@ Owner / approval authority: mati-tech
 - Token allowlist defaults to empty. No payment intent is created, no fee ledger row is marked paid, and no live/mainnet endpoint is enabled by this verifier-only milestone.
 - No custody, escrow, automatic release, refunds, or dispute adjudication without separate design, legal review, and explicit approval.
 - Payment functionality stays inert or testnet-only until explicit owner approval.
-- Contract completion is a marketplace workflow only; it does not move funds or create a payment entitlement.
+- Contract completion is the trigger for quote creation, not proof of payment. Fee ledger entries become due only after the payer accepts their post-completion quote. No payment intent is created and no fee is marked paid by this workflow.
 
 ## Deployment topology
 Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postgres.
@@ -66,7 +68,7 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 
 ## Setup and checks
 - Copy `apps/api/.env.example` to `apps/api/.env`; copy `apps/web/.env.example` to `apps/web/.env.local`.
-- Apply migrations `0001` through `0005` to a disposable local database.
+- Apply migrations `0001` through `0006` to a disposable local database.
 - `npm install`; `npm run dev`; `npm run dev:api`
 - `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`
 - `docker build -t freelance-api .`

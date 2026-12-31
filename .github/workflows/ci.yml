@@ -41,7 +41,8 @@ jobs:
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0003_better_auth.sql
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0004_job_proposal_invariants.sql
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0005_contract_lifecycle.sql
-          test "$(psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity")" = "12"
+          psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0006_fee_quotes.sql
+          test "$(psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity")" = "14"
       - name: Provision restricted database roles
         run: psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/tests/roles.setup.sql
       - name: Verify row-level security behavior as restricted roles
