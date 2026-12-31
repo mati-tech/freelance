@@ -17,8 +17,10 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
   routes.get("/", async (context) => {
     const query = context.req.query("q")?.trim() ?? "";
     const country = context.req.query("country")?.trim().toUpperCase() ?? "";
+    const skill = context.req.query("skill")?.trim().toLowerCase() ?? "";
     const pageValue = Number(context.req.query("page") ?? "1");
     if (query.length > 100 || (country && !/^[A-Z]{2}$/.test(country))
+      || (skill && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill))
       || !Number.isInteger(pageValue) || pageValue < 1 || pageValue > 1000) {
       return context.json({ error: "invalid_search" }, 400);
     }
@@ -36,14 +38,91 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
               OR COALESCE(p.headline, '') ILIKE '%' || $1 || '%'
               OR COALESCE(p.bio, '') ILIKE '%' || $1 || '%')
          AND ($2::text = '' OR p.country_code = $2)
+         AND ($3::text = '' OR EXISTS (
+           SELECT 1 FROM profile_skills ps
+           JOIN skills s ON s.id = ps.skill_id
+           WHERE ps.profile_id = p.id AND s.slug = $3
+         ))
        GROUP BY p.id
        ORDER BY COUNT(r.id) DESC, p.updated_at DESC, p.id
-       LIMIT 20 OFFSET $3`,
-      [query, country, (pageValue - 1) * 20],
+       LIMIT 20 OFFSET $4`,
+      [query, country, skill, (pageValue - 1) * 20],
     );
     return context.json({ profiles: result.rows, page: pageValue, pageSize: 20 });
   });
 
+
+  routes.get("/skills", async (context) => {
+    const result = await pool.query("SELECT id, name, slug FROM skills ORDER BY name ASC");
+    return context.json({ skills: result.rows });
+  });
+
+  routes.get("/me/skills", async (context) => {
+    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
+    if (!userId) return context.json({ error: "unauthorized" }, 401);
+    const skills = await withUserTransaction(pool, userId, async (client) => {
+      const result = await client.query(
+        `SELECT s.id, s.name, s.slug FROM profile_skills ps
+         JOIN skills s ON s.id = ps.skill_id
+         WHERE ps.profile_id = app_current_profile_id() ORDER BY s.name ASC`,
+      );
+      return result.rows;
+    });
+    return context.json({ skills });
+  });
+
+  routes.put("/me/skills", async (context) => {
+    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
+    if (!userId) return context.json({ error: "unauthorized" }, 401);
+    const body: unknown = await context.req.json().catch(() => null);
+    if (!isRecord(body) || Object.keys(body).length !== 1 || !Array.isArray(body.skillIds)
+      || body.skillIds.length > 20 || body.skillIds.some((id) => typeof id !== "string" || !isUuid(id))
+      || new Set(body.skillIds).size !== body.skillIds.length) {
+      return context.json({ error: "invalid_profile_skills" }, 400);
+    }
+    const result = await withUserTransaction(pool, userId, async (client) => {
+      const profile = await client.query(
+        "SELECT id FROM profiles WHERE user_id = app_current_user_id() AND kind IN ('freelancer', 'both') FOR UPDATE",
+      );
+      if (!profile.rows[0]) return { error: "freelancer_profile_required" as const };
+      const skillIds = body.skillIds as string[];
+      if (skillIds.length) {
+        const found = await client.query("SELECT id FROM skills WHERE id = ANY($1::uuid[])", [skillIds]);
+        if (found.rows.length !== skillIds.length) return { error: "unknown_skill" as const };
+      }
+      await client.query("DELETE FROM profile_skills WHERE profile_id = app_current_profile_id()");
+      if (skillIds.length) {
+        await client.query(
+          "INSERT INTO profile_skills (profile_id, skill_id) SELECT app_current_profile_id(), unnest($1::uuid[])",
+          [skillIds],
+        );
+      }
+      const saved = await client.query(
+        `SELECT s.id, s.name, s.slug FROM profile_skills ps
+         JOIN skills s ON s.id = ps.skill_id
+         WHERE ps.profile_id = app_current_profile_id() ORDER BY s.name ASC`,
+      );
+      return { skills: saved.rows };
+    });
+    if ("error" in result) return context.json({ error: result.error }, 409);
+    return context.json({ skills: result.skills });
+  });
+
+  routes.get("/:id/skills", async (context) => {
+    const profileId = context.req.param("id");
+    if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
+    const result = await pool.query(
+      `SELECT s.id, s.name, s.slug
+       FROM profile_skills ps
+       JOIN skills s ON s.id = ps.skill_id
+       JOIN profiles p ON p.id = ps.profile_id
+       WHERE p.id = $1 AND p.visibility = 'public'
+         AND p.kind IN ('freelancer', 'both')
+       ORDER BY s.name ASC`,
+      [profileId],
+    );
+    return context.json({ skills: result.rows });
+  });
 
   routes.get("/:id/reviews", async (context) => {
     const profileId = context.req.param("id");

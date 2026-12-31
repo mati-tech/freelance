@@ -654,4 +654,55 @@ BEGIN
 END
 $$;
 
+-- Profile skills are public only for public freelancer profiles and editable only by the owner.
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+DO $$
+DECLARE skill_id uuid;
+BEGIN
+  SELECT id INTO skill_id FROM skills WHERE slug = 'graphic-design';
+  INSERT INTO profile_skills (profile_id, skill_id)
+  VALUES (app_current_profile_id(), skill_id);
+  UPDATE profiles SET visibility = 'public' WHERE id = app_current_profile_id();
+  PERFORM set_config('app.test_skill_id', skill_id::text, false);
+END
+$$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000004', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM profile_skills
+      WHERE profile_id = '10000000-0000-4000-8000-000000000002'
+        AND skill_id = current_setting('app.test_skill_id')::uuid) <> 1 THEN
+    RAISE EXCEPTION 'public freelancer skills should be visible to other users';
+  END IF;
+END
+$$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+UPDATE profiles SET visibility = 'private' WHERE id = app_current_profile_id();
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000004', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM profile_skills
+      WHERE profile_id = '10000000-0000-4000-8000-000000000002') <> 0 THEN
+    RAISE EXCEPTION 'private freelancer skills must not be visible to other users';
+  END IF;
+  BEGIN
+    INSERT INTO profile_skills (profile_id, skill_id)
+    VALUES ('10000000-0000-4000-8000-000000000002', current_setting('app.test_skill_id')::uuid);
+    RAISE EXCEPTION 'unrelated user inserted a skill for another profile';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$$;
+
 ROLLBACK;

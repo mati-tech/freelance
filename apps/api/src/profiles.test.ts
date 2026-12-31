@@ -16,7 +16,7 @@ describe("public professional directory", () => {
     const pool = { query } as unknown as Pool;
     const routes = createProfileRoutes(pool, {} as Auth);
 
-    const response = await routes.request("/?q=designer&country=NL&page=2");
+    const response = await routes.request("/?q=designer&country=NL&skill=ui-ux-design&page=2");
     const body = await response.json() as { profiles: typeof rows; page: number; pageSize: number };
 
     expect(response.status).toBe(200);
@@ -27,7 +27,9 @@ describe("public professional directory", () => {
     const [sql, values] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("p.visibility = 'public'");
     expect(sql).toContain("p.kind IN ('freelancer', 'both')");
-    expect(values).toEqual(["designer", "NL", 20]);
+    expect(sql).toContain("s.slug = $3");
+    expect(sql).toContain("s.slug = $3");
+    expect(values).toEqual(["designer", "NL", "ui-ux-design", 20]);
   });
 
   it("returns an individual public freelancer profile with its rating summary", async () => {

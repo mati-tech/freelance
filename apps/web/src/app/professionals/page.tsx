@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+type Skill = { id: string; name: string; slug: string };
+
 type Professional = {
   id: string;
   display_name: string;
@@ -31,11 +33,13 @@ export default function ProfessionalsPage() {
   const [professionals, setProfessionals] = useState<Professional[]>([]);
   const [query, setQuery] = useState("");
   const [country, setCountry] = useState("");
+  const [skill, setSkill] = useState("");
+  const [skillCatalog, setSkillCatalog] = useState<Skill[]>([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async (search: string, countryCode: string, currentPage: number) => {
+  const load = useCallback(async (search: string, countryCode: string, skillSlug: string, currentPage: number) => {
     if (!apiBaseUrl) {
       setError("The API URL is not configured in this static build.");
       setLoading(false);
@@ -44,7 +48,7 @@ export default function ProfessionalsPage() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ q: search, country: countryCode, page: String(currentPage) });
+      const params = new URLSearchParams({ q: search, country: countryCode, skill: skillSlug, page: String(currentPage) });
       const response = await fetch(`${apiBaseUrl}/api/profiles?${params}`);
       const result = await response.json();
       if (!response.ok) throw new Error(result?.error ?? "Could not load professionals.");
@@ -57,12 +61,18 @@ export default function ProfessionalsPage() {
     }
   }, []);
 
-  useEffect(() => { void load("", "", 1); }, [load]);
+  useEffect(() => {
+    void load("", "", "", 1);
+    if (apiBaseUrl) void fetch(`${apiBaseUrl}/api/profiles/skills`)
+      .then(async (response) => response.ok ? response.json() : { skills: [] })
+      .then((result) => setSkillCatalog(Array.isArray(result.skills) ? result.skills as Skill[] : []))
+      .catch(() => undefined);
+  }, [load]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPage(1);
-    void load(query.trim(), country.trim().toUpperCase(), 1);
+    void load(query.trim(), country.trim().toUpperCase(), skill, 1);
   }
 
   return (
@@ -90,6 +100,10 @@ export default function ProfessionalsPage() {
             placeholder="Search by name, expertise or experience" aria-label="Search professionals" />
           <input className="country-filter" value={country} onChange={(event) => setCountry(event.target.value)}
             maxLength={2} placeholder="Country (e.g. NL)" aria-label="Filter by country code" />
+          <select value={skill} onChange={(event) => setSkill(event.target.value)} aria-label="Filter by skill">
+            <option value="">All skills</option>
+            {skillCatalog.map((item) => <option value={item.slug} key={item.id}>{item.name}</option>)}
+          </select>
           <button className="button button-primary" type="submit">Search</button>
         </form>
         {error && <p className="form-error" role="alert">{error}</p>}
@@ -118,7 +132,7 @@ export default function ProfessionalsPage() {
         <div className="directory-footer">
           <span>Showing up to 20 public profiles per page</span>
           <button className="button button-secondary" disabled={loading || page >= 1000}
-            onClick={() => { const next = page + 1; setPage(next); void load(query.trim(), country.trim().toUpperCase(), next); }}>
+            onClick={() => { const next = page + 1; setPage(next); void load(query.trim(), country.trim().toUpperCase(), skill, next); }}>
             Load more →
           </button>
         </div>

@@ -16,6 +16,8 @@ type Profile = {
   review_count: number;
 };
 
+type Skill = { id: string; name: string; slug: string };
+
 type PortfolioItem = { id: string; title: string; description: string; project_url: string | null; sort_order: number; created_at: string };
 
 type Review = {
@@ -40,6 +42,7 @@ export default function ProfessionalProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
@@ -70,17 +73,22 @@ export default function ProfessionalProfilePage() {
         if (!response.ok) throw new Error(response.status === 404
           ? "This profile is unavailable or is no longer public."
           : result?.error ?? "Could not load this profile.");
-        const [reviewResponse, portfolioResponse] = await Promise.all([
+        const [reviewResponse, portfolioResponse, skillsResponse] = await Promise.all([
           fetch(`${apiBaseUrl}/api/profiles/${encodeURIComponent(profileId)}/reviews`),
           fetch(`${apiBaseUrl}/api/portfolio/public/${encodeURIComponent(profileId)}`),
+          fetch(`${apiBaseUrl}/api/profiles/${encodeURIComponent(profileId)}/skills`),
         ]);
-        const [reviewResult, portfolioResult] = await Promise.all([reviewResponse.json(), portfolioResponse.json()]);
+        const [reviewResult, portfolioResult, skillsResult] = await Promise.all([
+          reviewResponse.json(), portfolioResponse.json(), skillsResponse.json(),
+        ]);
         if (!reviewResponse.ok) throw new Error(reviewResult?.error ?? "Could not load reviews.");
         if (!portfolioResponse.ok) throw new Error(portfolioResult?.error ?? "Could not load portfolio.");
+        if (!skillsResponse.ok) throw new Error(skillsResult?.error ?? "Could not load skills.");
         if (active) {
           setProfile(result.profile as Profile);
           setReviews(reviewResult.reviews as Review[]);
           setPortfolio(portfolioResult.items as PortfolioItem[]);
+          setSkills(skillsResult.skills as Skill[]);
         }
       } catch (caught) {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load this profile.");
@@ -190,6 +198,13 @@ export default function ProfessionalProfilePage() {
               </div>}
               {reportMessage && <p className="content-report-message" role="status">{reportMessage}</p>}
             </div>
+            {skills.length > 0 && <section className="professional-skills">
+              <p className="eyebrow">Expertise</p>
+              <h2>Skills and services</h2>
+              <div className="professional-skill-list">
+                {skills.map((item) => <span className="professional-skill-chip" key={item.id}>{item.name}</span>)}
+              </div>
+            </section>}
             <section className="professional-portfolio">
               <div className="profile-reviews-heading">
                 <div><p className="eyebrow">Selected work</p><h2>Portfolio</h2></div>
