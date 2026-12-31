@@ -42,5 +42,8 @@ describe("initial database migration", () => {
     expect(migration).toContain("fee_rate_basis_points integer NOT NULL DEFAULT 300");
     expect(migration).toContain("CHECK (fee_rate_basis_points BETWEEN 0 AND 10000)");
     expect(migration).toContain("CHECK (client_profile_id <> freelancer_profile_id)");
+    expect(migration).toContain("app_current_profile_kind()");
+    expect(migration).toContain("app_current_profile_kind() IN ('client', 'both')");
+    expect(migration).toContain("app_current_profile_kind() IN ('freelancer', 'both')");
   });
 });
