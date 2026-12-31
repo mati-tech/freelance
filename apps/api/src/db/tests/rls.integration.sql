@@ -531,13 +531,21 @@ $$;
 
 RESET ROLE;
 SET LOCAL ROLE freelance_service;
-DO $$
+DO $
+DECLARE
+  ledger_count integer;
 BEGIN
   IF NOT app_is_service() THEN
     RAISE EXCEPTION 'dedicated service role was not recognized';
   END IF;
+  SELECT count(*) INTO ledger_count
+  FROM fee_ledger
+  WHERE contract_id = current_setting('app.test_contract_id')::uuid;
+  IF ledger_count <> 2 THEN
+    RAISE EXCEPTION 'service should see one due fee ledger entry per accepted side, saw %', ledger_count;
+  END IF;
 END
-$$;
+$;
 INSERT INTO audit_events (actor_user_id, action, entity_type)
 VALUES ('20000000-0000-4000-8000-000000000001', 'test', 'profile');
 
