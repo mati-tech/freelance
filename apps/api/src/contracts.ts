@@ -46,9 +46,10 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
     const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
     if (!userId) return context.json({ error: "unauthorized" }, 401);
     const body: unknown = await context.req.json().catch(() => null);
-    if (!isRecord(body) || !isUuid(body.proposalId)) {
+    if (!isRecord(body) || typeof body.proposalId !== "string" || !isUuid(body.proposalId)) {
       return context.json({ error: "invalid_request" }, 400);
     }
+    const proposalId = body.proposalId;
 
     try {
       const result = await withUserTransaction(pool, userId, async (client) => {
@@ -57,7 +58,7 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
            FROM proposals p
            JOIN jobs j ON j.id = p.job_id
            WHERE p.id = $1 AND j.client_profile_id = app_current_profile_id()`,
-          [body.proposalId],
+          [proposalId],
         );
         if (!proposal.rows[0]) return { error: "proposal_not_found" as const };
         const created = await client.query(
