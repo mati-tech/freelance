@@ -53,6 +53,7 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
        WHERE j.status = 'published'
          AND ($1 = '' OR j.title ILIKE '%' || $1 || '%' OR j.description ILIKE '%' || $1 || '%')
        ORDER BY j.created_at DESC
+         LIMIT 50
        LIMIT $2`,
       [query, limit],
     );
