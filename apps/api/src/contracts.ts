@@ -63,7 +63,7 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
         if (!proposal.rows[0]) return { error: "proposal_not_found" as const };
         const created = await client.query(
           "SELECT (app_create_contract_from_accepted_proposal($1)).*",
-          [body.proposalId],
+          [proposalId],
         );
         return { contract: created.rows[0] as Contract };
       });
