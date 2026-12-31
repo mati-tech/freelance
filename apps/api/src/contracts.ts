@@ -207,7 +207,8 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
         return { review: inserted.rows[0] as Contract };
       });
       if ("error" in result) {
-        return context.json({ error: result.error }, result.error === "contract_not_found" ? 404 : 409);
+        if (result.error === "contract_not_found") return context.json({ error: result.error }, 404);
+        return context.json({ error: result.error }, 409);
       }
       return context.json({ review: result.review }, 201);
     } catch (error) {
