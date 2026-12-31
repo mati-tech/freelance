@@ -20,7 +20,7 @@
 - **T-06 — Contracts and reputation:** PR #8 merged; contract lifecycle, mutual completion, reviews, and restricted write functions are covered by CI.
 - **T-07 — Exact fee math:** PR #11 merged. Integer-only basis-point calculation and exact rational fiat-to-token conversion require explicit rounding.
 - **T-07 — Fee quote domain:** PR #12 merged. Pure quote builder and tests itemize fiat/token amounts from explicit inputs.
-- **T-07 — Persisted fee quotes and payer acceptance:** in progress on `feat/T-07-persist-completed-contract-fee-quotes`. Migration `0006` stores immutable quote snapshots only after mutual contract completion; authenticated parties can view and accept their own quote. Acceptance creates a linked fiat-denominated `fee_ledger` entry marked due. No quote provider, token allowlist, payment intent, or chain settlement is enabled.
+- **T-07 — Persisted fee quotes and payer acceptance:** in progress on `feat/T-07-persist-completed-contract-fee-quotes`. Migration `0006` stores immutable quote snapshots only after mutual contract completion; authenticated parties can view and accept their own quote. Acceptance creates a linked fiat-denominated `fee_ledger` entry marked due. A TRON Nile token allowlist is present but empty by default; CI seeds only a disposable fake fixture. No quote provider, production token, payment intent, or chain settlement is enabled.
 - **T-07 — TRON verifier:** PR #9 merged. Nile-only solidified receipt verification validates successful TRC-20 transfers against an explicit allowlist, destination, and exact atomic amount.
 
 ## Next
