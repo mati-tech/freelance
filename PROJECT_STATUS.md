@@ -1,7 +1,7 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Contracts/reputation complete; fee math and explicit quote-domain foundation implemented; testnet payment verification in progress
+**Stage:** Contracts/reputation complete; fee math, persisted quote snapshots, and payer acceptance in progress; testnet payment verification remains incomplete
 
 ## Architecture
 - Static Next.js frontend → GitHub Pages (static export configured; deployment not enabled).
@@ -19,12 +19,13 @@
 - **T-05 — Jobs and proposals:** PR #6 merged.
 - **T-06 — Contracts and reputation:** PR #8 merged; contract lifecycle, mutual completion, reviews, and restricted write functions are covered by CI.
 - **T-07 — Exact fee math:** PR #11 merged. Integer-only basis-point calculation and exact rational fiat-to-token conversion require explicit rounding.
-- **T-07 — Fee quote domain:** in progress on `feat/T-07-fee-quote-domain`. Pure quote builder and tests itemize both fiat and token amounts from explicit policy/provider/token inputs. No provider, token default, persistence, or payment endpoint is enabled.
+- **T-07 — Fee quote domain:** PR #12 merged. Pure quote builder and tests itemize fiat/token amounts from explicit inputs.
+- **T-07 — Persisted fee quotes and payer acceptance:** in progress on `feat/T-07-persist-completed-contract-fee-quotes`. Migration `0006` stores immutable quote snapshots only after mutual contract completion; authenticated parties can view and accept their own quote. Acceptance creates a linked fiat-denominated `fee_ledger` entry marked due. No quote provider, token allowlist, payment intent, or chain settlement is enabled.
 - **T-07 — TRON verifier:** PR #9 merged. Nile-only solidified receipt verification validates successful TRC-20 transfers against an explicit allowlist, destination, and exact atomic amount.
 
 ## Next
-- Finish and validate the fee quote domain PR.
-- Then design quote persistence and payer acceptance, idempotent chain-event recording, and Nile-only settlement without enabling live payments.
+- Finish and validate the persisted quote/acceptance PR.
+- Next: approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
 - **T-08 — Admin/moderation and launch readiness.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
 
