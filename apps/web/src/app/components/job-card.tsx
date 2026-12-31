@@ -66,7 +66,7 @@ export function JobCard({ job, apiBaseUrl }: { job: Job; apiBaseUrl: string }) {
 
   const budget = job.currency
     ? [job.budget_min_minor, job.budget_max_minor].filter((value) => value !== null)
-      .map((value) => (Number(value) / 100).toLocaleString(undefined, { style: "currency", currency: job.currency ?? "EUR" }))
+      .map((value) => (Number(value) / 100).toLocaleString(undefined, { style: "currency", currency: job.currency?.trim() ?? "EUR" }))
       .join(" – ")
     : "Budget open";
 
@@ -87,7 +87,7 @@ export function JobCard({ job, apiBaseUrl }: { job: Job; apiBaseUrl: string }) {
           </label>
           <label className="form-field">
             <span>Currency</span>
-            <input name="currency" maxLength={3} required defaultValue={job.currency ?? "EUR"} />
+            <input name="currency" maxLength={3} required defaultValue={job.currency?.trim() ?? "EUR"} />
           </label>
           <label className="form-field">
             <span>Why are you a good fit?</span>
