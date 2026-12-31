@@ -125,6 +125,21 @@ END
 $$;
 
 RESET ROLE;
+SET LOCAL ROLE freelance_service;
+DO $block$
+DECLARE
+  ledger_count integer;
+BEGIN
+  SELECT count(*) INTO ledger_count
+  FROM fee_ledger
+  WHERE contract_id = current_setting('app.test_contract_id')::uuid;
+  IF ledger_count <> 2 THEN
+    RAISE EXCEPTION 'service should see one due fee ledger entry per accepted side, saw %', ledger_count;
+  END IF;
+END
+$block$;
+
+RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
 
@@ -448,15 +463,16 @@ BEGIN
   END IF;
   PERFORM app_accept_fee_quote(current_setting('app.test_client_fee_quote_id')::uuid);
   SELECT count(*) INTO ledger_count FROM fee_ledger WHERE contract_id = test_contract_id;
-  IF ledger_count <> 2 THEN
-    RAISE EXCEPTION 'expected one due fee ledger entry per accepted side, saw %', ledger_count;
+  IF ledger_count <> 1 THEN
+    RAISE EXCEPTION 'client should see only their own due fee ledger entry, saw %', ledger_count;
   END IF;
-  IF EXISTS (
+  IF NOT EXISTS (
     SELECT 1 FROM fee_ledger
     WHERE contract_id = test_contract_id
-      AND (quote_id IS NULL OR status <> 'due' OR fee_amount_minor <> 3600)
+      AND quote_id = current_setting('app.test_client_fee_quote_id')::uuid
+      AND status = 'due' AND fee_amount_minor = 3600
   ) THEN
-    RAISE EXCEPTION 'accepted quotes must create linked fiat-denominated due ledger entries';
+    RAISE EXCEPTION 'client acceptance must create a linked fiat-denominated due ledger entry';
   END IF;
 
   INSERT INTO reviews (contract_id, reviewer_profile_id, reviewee_profile_id, rating, comment)
