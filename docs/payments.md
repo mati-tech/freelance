@@ -21,12 +21,21 @@ The solidified receipt endpoint is used because it returns only transactions in 
 - Never store private keys or seed phrases. The platform only receives its own service-fee payments; it must not custody customer contract funds.
 - The verifier in this branch is Nile-only and read-only. No mainnet endpoint, payment-intent creation, settlement, or live-payment flag is implemented.
 
-## Decisions required before fee invoices
-The contract amount is currently denominated in a three-letter fiat currency code and stored in minor units. A TRC-20 fee payment is denominated in token atomic units. A conversion policy is therefore required before a fee invoice can be calculated:
-- Keep contract amounts in fiat and convert each 3% fee to a supported stablecoin using an approved exchange-rate source at quote time; or
-- Denominate contracts directly in the supported crypto asset and calculate fees in that asset.
+## Selected fee denomination policy
+The owner selected fiat-denominated contracts with stablecoin-denominated platform fee payments:
+- Contract amounts stay in their agreed fiat currency (for example EUR or USD), stored in minor units. Contracts will not become crypto-denominated.
+- The platform fee remains 3% for the client and 3% for the freelancer on a successfully completed contract.
+- Each side's fee is calculated in the contract's fiat currency first, then converted to an approved stablecoin when that side's fee quote/invoice is created.
+- The fee quote must show the fiat contract amount, fee rate, fiat fee amount, selected stablecoin, exchange rate, token amount, and expiry before the payer accepts it.
+- This decision does not select a rate provider, stablecoin contract, rounding convention, quote lifetime, or payment deadline. Those remain explicit implementation gates.
 
-Also finalize the token allowlist, quote expiry, fee rounding, minimum confirmation/finality policy, and whether both sides pay separate fee invoices after mutual contract completion.
+## Remaining decisions before fee invoices
+- Define the fee base precisely and confirm whether the quote is created after mutual contract completion or at another agreed point in the lifecycle.
+- Select a trustworthy exchange-rate source and define the rate direction, timestamp, spread (if any), and behavior when the source is unavailable.
+- Select the stablecoin allowlist and exact TRC-20 contracts/decimals per environment.
+- Define fiat fee rounding, token atomic-unit rounding, minimum fee handling, and quote expiry.
+- Define payment deadline, retry/underpayment/overpayment handling, and minimum finality/confirmation policy.
+- Decide whether the platform fee is paid as two separate invoices (one per party); this is the current design assumption, not yet a finalized operational rule.
 
 ## Next implementation
-After those decisions are approved, T-07 can add the payment-intent creation path, server-side verification endpoint, idempotent `chain_transactions` persistence, fee-ledger updates, retry-safe confirmation handling, and testnet end-to-end coverage. Keep the token allowlist empty and live payments disabled until explicit approval.
+Implement the fiat fee calculation and quote model without embedding an unapproved exchange-rate provider or token contract. Once the remaining policy inputs are approved, T-07 can add payment-intent creation, server-side verification, idempotent `chain_transactions` persistence, fee-ledger updates, retry-safe confirmation handling, and testnet end-to-end coverage. Keep the token allowlist empty and live payments disabled until explicit approval.
