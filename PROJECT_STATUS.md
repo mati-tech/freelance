@@ -1,7 +1,7 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Jobs/proposals complete; contracts/reputation in progress
+**Stage:** Contracts and reputation complete; payment verification next
 
 ## Architecture
 - Static Next.js frontend → GitHub Pages (static export configured; deployment not enabled).
@@ -18,11 +18,11 @@
 - **T-04 — Authentication and profiles:** PR #5 merged. Better Auth email/password, UUID auth schema migration `0003`, Hono auth routes, session-protected profile endpoints, explicit field allowlists, static sign-up/sign-in/profile pages, separate auth/runtime database connections, and production launch guards.
 - **T-05 — Jobs and proposals:** PR #6 merged. Public job search, client job creation and lifecycle, freelancer proposals and withdrawal, client shortlist/accept/reject, private profile access between proposal parties, per-job advisory locks, and database-enforced state transitions.
 
-## In progress
-- **T-06 — Contracts and reputation:** branch `feat/T-06-contracts-reviews`. Adds contract creation from accepted proposals, freelancer acceptance, client cancellation before work starts, mutual completion confirmation, and one public review per party after completion. Migration `0005`, API/UI integration, RLS tests, and CI validation are in progress.
+## Completed
+- **T-06 — Contracts and reputation:** PR #8 merged. Contract creation from accepted proposals, freelancer acceptance, client cancellation while pending, mutual completion confirmation, public reviews, contracts workspace, profile review summary, and restricted SECURITY DEFINER write functions. CI passed all five migrations, restricted-role RLS tests, contract/review integration tests, Next build, and static export.
 
 ## Next
-- **T-07 — Server-side TRON verification and fee collection.**
+- **T-07 — Server-side TRON verification and fee collection.** Testnet-only; live payments remain disabled.
 - **T-08 — Admin/moderation and launch readiness.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
 
