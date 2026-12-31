@@ -29,3 +29,9 @@
 - **Finding:** The frontend calls a separately hosted API; the production API URL and custom domain are not selected.
 - **Fix:** Keep the API URL build-time configurable; settle public domains and browser cookie strategy before authentication. Do not deploy until the owner approves infrastructure.
 - **Status:** Open
+
+## IMP-06 — Database request context must be transaction-scoped
+- **Severity:** High
+- **Finding:** Row-level security uses PostgreSQL session settings to identify the authenticated user and trusted service workflows. Connection pools can leak session state if settings persist across requests.
+- **Fix:** Set identity and privilege flags transaction-locally after server-side authentication; use a non-owner API database role without BYPASSRLS and a separate migration owner.
+- **Status:** Added to T-03 design; verify in the API database adapter before T-04 exposes user data.

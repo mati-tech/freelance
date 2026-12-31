@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const migration = readFileSync(
+  new URL("./migrations/0001_initial_schema.sql", import.meta.url),
+  "utf8",
+);
+
+describe("initial database migration", () => {
+  it("creates the marketplace domains and financial ledger tables", () => {
+    for (const table of [
+      "profiles", "skills", "profile_skills", "jobs", "proposals",
+      "contracts", "payment_intents", "chain_transactions", "fee_ledger",
+      "reviews", "audit_events",
+    ]) {
+      expect(migration).toMatch(new RegExp(`CREATE TABLE ${table} \\(`, "i"));
+    }
+  });
+
+  it("enables row-level security on every application table", () => {
+    for (const table of [
+      "profiles", "skills", "profile_skills", "jobs", "proposals",
+      "contracts", "payment_intents", "chain_transactions", "fee_ledger",
+      "reviews", "audit_events",
+    ]) {
+      expect(migration).toContain(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
+    }
+  });
+
+  it("keeps payment and ledger writes behind the trusted service context", () => {
+    for (const table of ["contracts", "payment_intents", "chain_transactions", "fee_ledger"]) {
+      expect(migration).toContain(`${table}_service_write`);
+    }
+    expect(migration).toContain("app_is_service()");
+    expect(migration).toContain("UNIQUE (network, transaction_hash, event_index)");
+    expect(migration).toContain("UNIQUE (contract_id, side)");
+  });
+
+  it("enforces core marketplace invariants in Postgres", () => {
+    expect(migration).toContain("UNIQUE (job_id, freelancer_profile_id)");
+    expect(migration).toContain("CHECK (rating BETWEEN 1 AND 5)");
+    expect(migration).toContain("CHECK (fee_rate_basis_points = 300)");
+    expect(migration).toContain("CHECK (client_profile_id <> freelancer_profile_id)");
+  });
+});
