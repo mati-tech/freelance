@@ -229,11 +229,6 @@ REVOKE ALL ON FUNCTION app_create_fee_quote(
   numeric, numeric, varchar, timestamptz, numeric, varchar, varchar, timestamptz
 ) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app_accept_fee_quote(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_create_fee_quote(
-  uuid, fee_side, bigint, bigint, smallint, varchar, varchar, smallint,
-  numeric, numeric, varchar, timestamptz, numeric, varchar, varchar, timestamptz
-) TO freelance_service;
-GRANT EXECUTE ON FUNCTION app_accept_fee_quote(uuid) TO freelance_app_runtime;
 
 COMMENT ON TABLE fee_quotes IS
   'Immutable exchange-rate and token amount snapshot offered only after both contract parties confirm completion.';
