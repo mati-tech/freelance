@@ -598,4 +598,60 @@ BEGIN
 END
 $$;
 
+-- Portfolio items are public only while the freelancer profile is public; owners retain access.
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+DO $$
+DECLARE item_id uuid;
+BEGIN
+  INSERT INTO portfolio_items (profile_id, title, description, project_url, sort_order)
+  VALUES ('10000000-0000-4000-8000-000000000002', 'Brand refresh',
+          'A sample portfolio project.', 'https://example.test/case-study', 0)
+  RETURNING id INTO item_id;
+  UPDATE profiles SET visibility = 'public' WHERE id = '10000000-0000-4000-8000-000000000002';
+  PERFORM set_config('app.test_portfolio_item_id', item_id::text, false);
+END
+$$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000004', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM portfolio_items WHERE id = current_setting('app.test_portfolio_item_id')::uuid) <> 1 THEN
+    RAISE EXCEPTION 'unrelated user should see a portfolio item on a public freelancer profile';
+  END IF;
+END
+$$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000002', true);
+UPDATE profiles SET visibility = 'private' WHERE id = '10000000-0000-4000-8000-000000000002';
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM portfolio_items WHERE id = current_setting('app.test_portfolio_item_id')::uuid) <> 1 THEN
+    RAISE EXCEPTION 'owner should retain access to portfolio items while profile is private';
+  END IF;
+END
+$$;
+
+RESET ROLE;
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000004', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM portfolio_items WHERE id = current_setting('app.test_portfolio_item_id')::uuid) <> 0 THEN
+    RAISE EXCEPTION 'unrelated user must not see a private portfolio item';
+  END IF;
+  BEGIN
+    INSERT INTO portfolio_items (profile_id, title)
+    VALUES ('10000000-0000-4000-8000-000000000002', 'Unauthorized edit');
+    RAISE EXCEPTION 'unrelated user inserted a portfolio item for another profile';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$$;
+
 ROLLBACK;

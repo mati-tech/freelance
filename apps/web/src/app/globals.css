@@ -95,3 +95,18 @@
 
 .admin-report-target{display:grid;gap:5px;margin:18px 0 0;padding:14px;border-left:3px solid var(--green);background:#f8f8f4;font-size:12px;line-height:1.6}
 .admin-report-target span{color:var(--muted);white-space:pre-wrap}
+
+
+/* Freelancer portfolio showcase and editor */
+.professional-portfolio,.portfolio-manager{margin:42px 0}
+.portfolio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.portfolio-card{min-width:0;padding:22px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.portfolio-index{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em}
+.portfolio-card h3{margin:12px 0 8px;font-size:19px}
+.portfolio-card p{color:var(--muted);font-size:12px;line-height:1.75;white-space:pre-wrap}
+.portfolio-card a{display:inline-block;margin-top:12px;color:var(--green);font-size:11px;font-weight:800;text-decoration:none}
+.portfolio-manager{padding-top:28px;border-top:1px solid var(--line)}
+.portfolio-edit-card{display:grid;gap:12px;margin:16px 0;padding:20px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.portfolio-edit-card h3{margin:0;font-size:17px}
+.portfolio-edit-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:650px){.portfolio-grid{grid-template-columns:1fr}.portfolio-edit-actions{flex-direction:column}.portfolio-edit-actions .button{width:100%}}
