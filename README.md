@@ -9,6 +9,7 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Better Auth email/password registration and protected profiles.
 - Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
 - Public professional directory with name/expertise search, country filtering, hourly-rate display, review summaries, and individual profile pages with public reviews.
+- Authenticated content reports for profiles, jobs, and reviews; reporter-only visibility and an allowlist-protected admin moderation queue with audit events.
 - Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
 - Initial Nile-only TRC-20 solidified receipt verifier library; no payment-intent creation or payment settlement is enabled.
 
@@ -22,7 +23,7 @@ The browser never connects directly to the database. Keep database URLs, auth se
 2. Copy `apps/api/.env.example` to `apps/api/.env`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local`.
 4. Configure local auth/runtime database URLs and the Better Auth secret as described in [authentication](docs/authentication.md).
-5. Apply migrations `0001` through `0005` from `apps/api/src/db/migrations` to a disposable local database.
+5. Apply migrations `0001` through `0007` from `apps/api/src/db/migrations` to a disposable local database.
 6. Start the API and frontend from the repository root:
 
 ```bash
@@ -49,6 +50,7 @@ CI uses a disposable PostgreSQL 17 service to apply migrations, provision restri
 - [Database and RLS](docs/database.md)
 - [Jobs and proposals](docs/jobs-and-proposals.md)
 - [Contracts and reviews](docs/contracts-and-reviews.md)
+- [Content reporting and moderation](docs/moderation.md)
 - [Crypto payment safety and TRON verifier](docs/payments.md)
 - [Open improvements and risks](improvement.md)
 

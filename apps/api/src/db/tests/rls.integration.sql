@@ -47,6 +47,14 @@ SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
 SELECT set_config('app.is_admin', 'true', true);
 SELECT set_config('app.is_service', 'true', true);
 
+INSERT INTO content_reports (id, reporter_profile_id, target_type, target_id, reason, details)
+VALUES (
+  '40000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'profile', '10000000-0000-4000-8000-000000000002',
+  'scam', 'Test report for RLS isolation.'
+);
+
 DO $$
 DECLARE
   visible_profiles integer;
@@ -73,6 +81,15 @@ BEGIN
   SELECT count(*) INTO visible_jobs FROM jobs;
   IF visible_jobs <> 2 THEN
     RAISE EXCEPTION 'client should see own draft and published jobs, saw %', visible_jobs;
+  END IF;
+
+  IF (SELECT count(*) FROM content_reports WHERE id = '40000000-0000-4000-8000-000000000001') <> 1 THEN
+    RAISE EXCEPTION 'reporter should see their own report';
+  END IF;
+  UPDATE content_reports SET status = 'resolved'
+    WHERE id = '40000000-0000-4000-8000-000000000001';
+  IF FOUND THEN
+    RAISE EXCEPTION 'ordinary reporter modified moderation status';
   END IF;
 
   BEGIN
@@ -135,6 +152,9 @@ BEGIN
   SELECT count(*) INTO visible_jobs FROM jobs;
   IF visible_jobs <> 1 THEN
     RAISE EXCEPTION 'freelancer should see only published jobs, saw %', visible_jobs;
+  END IF;
+  IF (SELECT count(*) FROM content_reports WHERE id = '40000000-0000-4000-8000-000000000001') <> 0 THEN
+    RAISE EXCEPTION 'another user saw a private report';
   END IF;
 
   BEGIN
@@ -562,6 +582,19 @@ BEGIN
   IF visible_profiles <> 4 THEN
     RAISE EXCEPTION 'admin should see all profiles, saw %', visible_profiles;
   END IF;
+  IF (SELECT count(*) FROM content_reports WHERE id = '40000000-0000-4000-8000-000000000001') <> 1 THEN
+    RAISE EXCEPTION 'admin should see the moderation queue';
+  END IF;
+  UPDATE content_reports
+    SET status = 'resolved', moderator_note = 'Reviewed in CI.',
+        reviewed_by_profile_id = app_current_profile_id(), updated_at = now()
+    WHERE id = '40000000-0000-4000-8000-000000000001';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'allowlisted admin could not moderate a report';
+  END IF;
+  INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id)
+  VALUES (app_current_user_id(), 'content_report.moderated', 'content_report',
+          '40000000-0000-4000-8000-000000000001');
 END
 $$;
 

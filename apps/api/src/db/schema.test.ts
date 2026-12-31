@@ -13,6 +13,10 @@ const jobsMigration = readFileSync(
   new URL("./migrations/0004_job_proposal_invariants.sql", import.meta.url),
   "utf8",
 );
+const reportsMigration = readFileSync(
+  new URL("./migrations/0007_content_reports.sql", import.meta.url),
+  "utf8",
+);
 const contractsMigration = readFileSync(
   new URL("./migrations/0005_contract_lifecycle.sql", import.meta.url),
   "utf8",
@@ -75,6 +79,15 @@ describe("database migrations", () => {
     expect(jobsMigration).toContain("enforce_proposal_status_transition");
     expect(jobsMigration).toContain("close_job_after_proposal_acceptance");
     expect(jobsMigration).toContain("SET status = 'filled'");
+  });
+
+  it("restricts content report visibility and moderation to allowlisted admins", () => {
+    expect(reportsMigration).toContain("CREATE TABLE content_reports");
+    expect(reportsMigration).toContain("content_reports_read_own_or_admin");
+    expect(reportsMigration).toContain("content_reports_insert_own");
+    expect(reportsMigration).toContain("content_reports_update_admin");
+    expect(reportsMigration).toContain("validate_content_report_target");
+    expect(reportsMigration).toContain("content_reports_one_active_per_target_idx");
   });
 
   it("enforces contract creation, mutual completion, and one contract per job", () => {

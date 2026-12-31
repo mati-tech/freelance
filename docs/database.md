@@ -7,12 +7,14 @@ The versioned PostgreSQL migrations define marketplace tables, indexes, constrai
 - Migration `0003` creates the four Better Auth tables (`user`, `session`, `account`, `verification`) with UUID IDs and links `profiles.user_id` to `user.id`. Auth tables are intentionally not RLS-enabled; access is restricted to the separate auth database role.
 - Migration `0004` enforces job/proposal lifecycle transitions, at most one accepted proposal per job, automatic rejection of competing proposals, job closure on acceptance, and private profile/job visibility between proposal parties.
 - Migration `0005` adds immutable contract terms, one contract per job, freelancer acceptance, client cancellation while pending, mutual completion confirmation, and fixed-search-path SECURITY DEFINER lifecycle functions.
+- Migration `0006` adds immutable post-completion fee quote snapshots, a disabled-by-default TRON Nile asset allowlist, payer acceptance, and the linked fee-ledger records.
+- Migration `0007` adds content reports for profiles, jobs, and reviews. Reporters can read only their own submissions; only users in the private admin allowlist can read the queue or moderate. Report targets are validated by a fixed-search-path trigger, active duplicate reports are constrained, and moderation updates are auditable.
 
 This is a schema and authorization foundation, not a complete application security implementation. It does not create a hosted Neon project, configure production roles/grants, or run against any remote database. It does not implement payment verification, custody, or escrow.
 
 ## Validation
-Pull-request CI starts an ephemeral PostgreSQL 17 service, applies all five migrations, verifies RLS is enabled on all 12 marketplace/admin tables, provisions restricted non-owner roles, and runs:
-- `apps/api/src/db/tests/rls.integration.sql` for row visibility, cross-user writes, column grants, admin/service privilege spoofing, job/proposal access, contract lifecycle functions, mutual completion, review constraints, and acceptance side effects;
+Pull-request CI starts an ephemeral PostgreSQL 17 service, applies all seven migrations, verifies RLS is enabled on all 15 application tables, provisions restricted non-owner roles, and runs:
+- `apps/api/src/db/tests/rls.integration.sql` for row visibility, cross-user writes, column grants, admin/service privilege spoofing, job/proposal access, contract lifecycle functions, mutual completion, review constraints, fee quote acceptance, content-report isolation, admin moderation, and audit events;
 - `apps/api/src/auth.integration.test.ts` for Better Auth sign-up/session, profile creation/update, private-profile party visibility, job publication/search, proposal submission/decision, contract creation/acceptance/completion, review submission, and sign-out using separate restricted auth and app database roles.
 
 These tests cover core policy and endpoint paths, not every possible operation. Expand them as new tables and endpoints are introduced.
@@ -26,6 +28,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0002_harde
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0003_better_auth.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0004_job_proposal_invariants.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0005_contract_lifecycle.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0006_fee_quotes.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0007_content_reports.sql
 ```
 
 For CI-style restricted-role tests, run `roles.setup.sql` first in a disposable database, then run `rls.integration.sql`. The setup script uses test-only credentials and must never be used for production.
@@ -40,6 +44,8 @@ Do not point these commands at production. Production migrations require a separ
 - Job creation/submission, job status updates, and proposal decisions acquire a transaction-scoped PostgreSQL advisory lock keyed by job ID. This serializes competing API operations for the same job; database triggers and unique indexes remain the final invariant enforcement.
 - `app_is_admin()` reads the private `app_admin_users` allowlist through a fixed-search-path SECURITY DEFINER function. The allowlist has RLS enabled and no end-user policies; manage it only through reviewed privileged operations.
 - `app_is_service()` checks the effective PostgreSQL role name (`current_user = 'freelance_service'`). A custom setting such as `app.is_service=true` is not trusted.
+- Content report creation is available to authenticated users only. The API derives the reporter profile from the authenticated transaction context; target IDs and reason codes are validated, and a database trigger confirms the target exists.
+- Content report RLS permits reporters to read their own reports. Admin queue reads and moderation writes require `app_is_admin()`; the API records each moderation decision in `audit_events`. The runtime role cannot assign admins or bypass this policy.
 - The API database role must not own application tables and must not have `BYPASSRLS`. Use a separate migration-owner role.
 - Runtime grants are column-limited. Profiles cannot change owner or account kind; jobs cannot change owner; proposals cannot change owner/content or set status on insert. Proposal/job state changes are validated again by database triggers.
 - Contract writes are not granted directly to the runtime role. Fixed-search-path SECURITY DEFINER functions create/accept/cancel/complete contracts after checking `app_current_profile_id()`; execution is revoked from PUBLIC and granted only to the runtime role during role provisioning.
@@ -67,4 +73,4 @@ Do not point these commands at production. Production migrations require a separ
 - Token allowlisting, confirmation thresholds, wallet configuration, and live payment acceptance are not implemented here.
 
 ## Next
-T-07 must add a testnet-only transaction verifier, explicit server-side token allowlist, idempotent chain-event ingestion, and fee-ledger foundation. Keep live payments disabled. Never trust a transaction hash supplied by the browser. Payment fees must remain separate from contract completion until the legal and operating model is approved.
+T-07 payment settlement still needs a reviewed exchange-rate source, approved token allowlist, fee base/rounding/expiry policy, and a Nile-only payment-intent and idempotent chain-event settlement path. Keep live payments disabled. Never trust a transaction hash supplied by the browser. Payment fees must remain separate from contract completion until the legal and operating model is approved.

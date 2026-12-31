@@ -39,6 +39,11 @@ export default function ProfessionalProfilePage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("other");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportMessage, setReportMessage] = useState("");
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("id");
@@ -79,6 +84,38 @@ export default function ProfessionalProfilePage() {
     return () => { active = false; };
   }, []);
 
+  async function submitProfileReport() {
+    if (!profile || !apiBaseUrl || reportSubmitting) return;
+    setReportSubmitting(true);
+    setReportMessage("");
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/reports`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: "profile",
+          targetId: profile.id,
+          reason: reportReason,
+          details: reportDetails,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status === 401) throw new Error("Please sign in before submitting a report.");
+        if (response.status === 409) throw new Error("You already have an open report for this profile.");
+        throw new Error(result?.error ?? "Could not submit this report.");
+      }
+      setReportMessage("Thank you. Your report has been sent to the moderation team.");
+      setReportDetails("");
+      setReportOpen(false);
+    } catch (caught) {
+      setReportMessage(caught instanceof Error ? caught.message : "Could not submit this report.");
+    } finally {
+      setReportSubmitting(false);
+    }
+  }
+
   return (
     <main className="marketplace-page">
       <header className="profile-header">
@@ -118,7 +155,32 @@ export default function ProfessionalProfilePage() {
               <div className="professional-detail-actions">
                 <Link className="button button-primary" href="/post-job/">Post a project</Link>
                 <Link className="button button-secondary" href="/sign-in/">Sign in to get started</Link>
+                <button className="button button-secondary" type="button" onClick={() => { setReportOpen((open) => !open); setReportMessage(""); }}>
+                  Report profile
+                </button>
               </div>
+              {reportOpen && <div className="content-report-panel">
+                <h3>Report this profile</h3>
+                <p>Reports are private and reviewed by the marketplace moderation team.</p>
+                <label htmlFor="profile-report-reason">Reason</label>
+                <select id="profile-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value)}>
+                  <option value="spam">Spam</option>
+                  <option value="scam">Scam or fraud</option>
+                  <option value="harassment">Harassment</option>
+                  <option value="inappropriate">Inappropriate content</option>
+                  <option value="impersonation">Impersonation</option>
+                  <option value="other">Other</option>
+                </select>
+                <label htmlFor="profile-report-details">Additional details (optional)</label>
+                <textarea id="profile-report-details" maxLength={2000} rows={4} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Tell us what happened." />
+                <div className="content-report-actions">
+                  <button className="button button-primary" type="button" disabled={reportSubmitting} onClick={() => void submitProfileReport()}>
+                    {reportSubmitting ? "Sending…" : "Send report"}
+                  </button>
+                  <button className="button button-secondary" type="button" onClick={() => setReportOpen(false)}>Cancel</button>
+                </div>
+              </div>}
+              {reportMessage && <p className="content-report-message" role="status">{reportMessage}</p>}
             </div>
             <section className="profile-reviews">
               <div className="profile-reviews-heading">
