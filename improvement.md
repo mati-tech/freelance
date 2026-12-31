@@ -34,19 +34,19 @@
 - **Severity:** High
 - **Finding:** Row-level security uses the transaction-local `app.user_id` setting to identify the authenticated user. Connection pools can leak session state if settings persist across requests.
 - **Fix:** Set identity transaction-locally after server-side authentication; use a non-owner API role without BYPASSRLS and a separate migration owner. Run every user-scoped query in that transaction.
-- **Status:** Implemented and exercised by profile, job, proposal, and contract integration tests; add pool-reset tests as more routes are introduced.
+- **Status:** Implemented and exercised by profile, job, proposal, contract, and review integration tests; add pool-reset tests as more routes are introduced.
 
 ## IMP-07 — RLS behavior needs adversarial integration tests
 - **Severity:** High
 - **Finding:** Behavioral tests now cover private/public and proposal-party profile visibility, job visibility, cross-user writes, contract lifecycle functions, mutual completion, reviews, privilege spoofing, and authenticated marketplace flows, but not every policy or endpoint.
 - **Fix:** Expand disposable-Postgres integration tests for all party access paths, lifecycle mutations, cross-user reads/writes, and pooled-connection context reset.
-- **Status:** T-05 coverage merged; T-06 adds contract/review cases. Continue expanding tests with T-07/T-08.
+- **Status:** T-05 and T-06 coverage merged, including contract/review cases. Continue expanding tests with T-07/T-08.
 
 ## IMP-08 — Database write policies need field-level API safeguards
 - **Severity:** High
 - **Finding:** RLS policies authorize rows, not individual columns. A row-level UPDATE policy alone does not prevent an API handler from accepting changes to sensitive fields such as profile role, ownership references, proposal status, or contract/payment state.
 - **Fix:** Use explicit server-side input schemas, column-level database grants, and database-enforced lifecycle transitions; keep privileged operations in dedicated service-controlled functions.
-- **Status:** Profile, job, and proposal routes use explicit field allowlists and column-limited grants. T-06 adds contract writes through restricted SECURITY DEFINER functions and append-only reviews.
+- **Status:** Profile, job, and proposal routes use explicit field allowlists and column-limited grants. T-06 adds restricted SECURITY DEFINER contract lifecycle functions and append-only reviews; PR #8 merged.
 
 ## IMP-09 — Custom PostgreSQL settings are not privilege credentials
 - **Severity:** High
