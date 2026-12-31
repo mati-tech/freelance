@@ -15,7 +15,7 @@ Owner / approval authority: mati-tech
 | RLS trusted-context hardening and behavioral tests | Complete and merged (PR #4) | Migration `0002`, `apps/api/src/db/tests` |
 | Authentication / profiles | Complete and merged (PR #5); production launch gates remain | `apps/api/src/auth.ts`, `apps/api/src/profiles.ts` |
 | Jobs / proposals | Complete and merged (PR #6) | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts` |
-| Contracts and reputation | In progress on `feat/T-06-contracts-reviews` | `apps/api/src/contracts.ts`, migration `0005` |
+| Contracts and reputation | Complete and merged (PR #8) | `apps/api/src/contracts.ts`, migration `0005` |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
@@ -100,6 +100,6 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-03a — Trusted database context hardening:** Complete; PR #4 merged.
 - **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
 - **T-05 — Jobs and proposals:** Complete; PR #6 merged.
-- **T-06 — Contracts and reputation:** In progress; validated contract creation, freelancer acceptance, mutual completion, and one public review per party.
-- **T-07 — TRON payment verification and fee ledger:** testnet-first, allowlisted token checks, idempotency, 3% fee entries for both parties.
+- **T-06 — Contracts and reputation:** Complete; PR #8 merged. Validated contract creation, freelancer acceptance, client cancellation while pending, mutual completion, and one public review per party.
+- **T-07 — TRON payment verification and fee ledger:** Next; testnet-only, allowlisted token checks, idempotency, and 3% fee entries for both parties. Live payments remain disabled until legal, token, provider, and fee-flow decisions are approved.
 - **T-08 — Admin, moderation, launch readiness:** role-protected audited operations and readiness review.
