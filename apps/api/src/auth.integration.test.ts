@@ -5,10 +5,9 @@ import { createApp } from "./app.js";
 const databaseConfigured = Boolean(process.env.TEST_DATABASE_URL);
 const testSecret = "ci-only-secret-for-tests-32-characters-min";
 const frontendOrigin = "http://localhost:3000";
+const password = "Freelance-Test-Password-123!";
 
-describe.skipIf(!databaseConfigured)("Better Auth and profile integration", () => {
-  const email = `test-${randomUUID()}@example.test`;
-  const password = "Freelance-Test-Password-123!";
+describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integration", () => {
   const app = createApp({
     NODE_ENV: "test",
     DATABASE_URL: process.env.DATABASE_URL,
@@ -17,6 +16,21 @@ describe.skipIf(!databaseConfigured)("Better Auth and profile integration", () =
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL || "http://localhost:4000",
     FRONTEND_ORIGINS: process.env.FRONTEND_ORIGINS || frontendOrigin,
   });
+
+  async function signUp(name: string): Promise<string> {
+    const response = await app.request("http://localhost:4000/api/auth/sign-up/email", {
+      method: "POST",
+      headers: { Origin: frontendOrigin, "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email: `test-${randomUUID()}@example.test`, password }),
+    });
+    expect(response.status).toBe(200);
+    const headersWithCookies = response.headers as Headers & { getSetCookie?: () => string[] };
+    const setCookies = headersWithCookies.getSetCookie?.() ?? [response.headers.get("set-cookie") ?? ""];
+    const cookie = setCookies.map((value) => value.split(";")[0])
+      .find((value) => value.includes("session_token="));
+    expect(cookie).toBeTruthy();
+    return cookie ?? "";
+  }
 
   beforeAll(async () => {
     const health = await app.request("/health");
@@ -27,67 +41,175 @@ describe.skipIf(!databaseConfigured)("Better Auth and profile integration", () =
     await app.close();
   });
 
-  it("signs up, creates a protected profile, rejects role tampering, updates and signs out", async () => {
-    const signup = await app.request("http://localhost:4000/api/auth/sign-up/email", {
-      method: "POST",
-      headers: {
-        Origin: frontendOrigin,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name: "Integration User", email, password }),
-    });
-
-    expect(signup.status).toBe(200);
-    const headersWithCookies = signup.headers as Headers & { getSetCookie?: () => string[] };
-    const setCookies = headersWithCookies.getSetCookie?.() ?? [signup.headers.get("set-cookie") ?? ""];
-    const sessionCookie = setCookies
-      .map((value) => value.split(";")[0])
-      .find((value) => value.includes("session_token="));
-    expect(sessionCookie).toBeTruthy();
-
-    const cookieHeaders = {
+  it("authenticates users, protects profiles, publishes jobs, and enforces proposal decisions", async () => {
+    const freelancerCookie = await signUp("Integration Freelancer");
+    const freelancerHeaders = {
       Origin: frontendOrigin,
-      Cookie: sessionCookie ?? "",
+      Cookie: freelancerCookie,
       "Content-Type": "application/json",
     };
 
-    const created = await app.request("http://localhost:4000/api/profiles", {
+    const freelancerProfile = await app.request("http://localhost:4000/api/profiles", {
       method: "POST",
-      headers: cookieHeaders,
-      body: JSON.stringify({ kind: "freelancer", displayName: "Integration User" }),
+      headers: freelancerHeaders,
+      body: JSON.stringify({ kind: "freelancer", displayName: "Integration Freelancer" }),
     });
-    expect(created.status).toBe(201);
+    expect(freelancerProfile.status).toBe(201);
 
-    const tamper = await app.request("http://localhost:4000/api/profiles/me", {
+    const profileTamper = await app.request("http://localhost:4000/api/profiles/me", {
       method: "PATCH",
-      headers: cookieHeaders,
+      headers: freelancerHeaders,
       body: JSON.stringify({ kind: "client" }),
     });
-    expect(tamper.status).toBe(400);
+    expect(profileTamper.status).toBe(400);
 
-    const updated = await app.request("http://localhost:4000/api/profiles/me", {
+    const profileUpdate = await app.request("http://localhost:4000/api/profiles/me", {
       method: "PATCH",
-      headers: cookieHeaders,
+      headers: freelancerHeaders,
       body: JSON.stringify({
-        displayName: "Updated Integration User",
+        displayName: "Updated Integration Freelancer",
         headline: "Independent engineer",
         hourlyRateMinor: 8500,
         currency: "EUR",
       }),
     });
-    expect(updated.status).toBe(200);
-    const updatedBody = await updated.json() as { profile: { display_name: string; kind: string } };
-    expect(updatedBody.profile.display_name).toBe("Updated Integration User");
-    expect(updatedBody.profile.kind).toBe("freelancer");
+    expect(profileUpdate.status).toBe(200);
+    const updatedProfile = await profileUpdate.json() as { profile: { display_name: string; kind: string } };
+    expect(updatedProfile.profile.display_name).toBe("Updated Integration Freelancer");
+    expect(updatedProfile.profile.kind).toBe("freelancer");
 
-    const signout = await app.request("http://localhost:4000/api/auth/sign-out", {
+    const freelancerCannotPost = await app.request("http://localhost:4000/api/jobs", {
       method: "POST",
-      headers: cookieHeaders,
+      headers: freelancerHeaders,
+      body: JSON.stringify({
+        title: "A client-only job",
+        description: "This job should only be created by a client profile.",
+      }),
     });
-    expect(signout.status).toBe(200);
+    expect(freelancerCannotPost.status).toBe(403);
+
+    const clientCookie = await signUp("Integration Client");
+    const clientHeaders = {
+      Origin: frontendOrigin,
+      Cookie: clientCookie,
+      "Content-Type": "application/json",
+    };
+    const clientProfile = await app.request("http://localhost:4000/api/profiles", {
+      method: "POST",
+      headers: clientHeaders,
+      body: JSON.stringify({ kind: "client", displayName: "Integration Client" }),
+    });
+    expect(clientProfile.status).toBe(201);
+
+    const jobCreated = await app.request("http://localhost:4000/api/jobs", {
+      method: "POST",
+      headers: clientHeaders,
+      body: JSON.stringify({
+        title: "Build a small marketplace dashboard",
+        description: "We need an experienced engineer to build a clean dashboard and deliver tested responsive pages.",
+        budgetMinMinor: 100000,
+        budgetMaxMinor: 150000,
+        currency: "EUR",
+      }),
+    });
+    expect(jobCreated.status).toBe(201);
+    const createdJob = await jobCreated.json() as { job: { id: string; status: string } };
+    const jobId = createdJob.job.id;
+    expect(createdJob.job.status).toBe("draft");
+
+    const draftSearch = await app.request("http://localhost:4000/api/jobs");
+    const draftSearchBody = await draftSearch.json() as { jobs: Array<{ id: string }> };
+    expect(draftSearchBody.jobs.some((job) => job.id === jobId)).toBe(false);
+
+    const jobPublish = await app.request(`http://localhost:4000/api/jobs/${jobId}`, {
+      method: "PATCH",
+      headers: clientHeaders,
+      body: JSON.stringify({ status: "published" }),
+    });
+    expect(jobPublish.status).toBe(200);
+
+    const invalidJobTransition = await app.request(`http://localhost:4000/api/jobs/${jobId}`, {
+      method: "PATCH",
+      headers: clientHeaders,
+      body: JSON.stringify({ status: "filled" }),
+    });
+    expect(invalidJobTransition.status).toBe(400);
+
+    const proposalCreated = await app.request(`http://localhost:4000/api/jobs/${jobId}/proposals`, {
+      method: "POST",
+      headers: freelancerHeaders,
+      body: JSON.stringify({
+        coverLetter: "I have built similar products and can deliver the dashboard with reliable tests and clear communication.",
+        proposedAmountMinor: 125000,
+        currency: "EUR",
+      }),
+    });
+    expect(proposalCreated.status).toBe(201);
+    const createdProposal = await proposalCreated.json() as { proposal: { id: string; status: string } };
+    const proposalId = createdProposal.proposal.id;
+    expect(createdProposal.proposal.status).toBe("submitted");
+
+    const duplicateProposal = await app.request(`http://localhost:4000/api/jobs/${jobId}/proposals`, {
+      method: "POST",
+      headers: freelancerHeaders,
+      body: JSON.stringify({
+        coverLetter: "I would like to submit a second proposal for this same job.",
+        proposedAmountMinor: 125000,
+        currency: "EUR",
+      }),
+    });
+    expect(duplicateProposal.status).toBe(409);
+
+    const freelancerCannotAccept = await app.request(`http://localhost:4000/api/proposals/${proposalId}`, {
+      method: "PATCH",
+      headers: freelancerHeaders,
+      body: JSON.stringify({ status: "accepted" }),
+    });
+    expect(freelancerCannotAccept.status).toBe(409);
+
+    const clientProposals = await app.request(`http://localhost:4000/api/jobs/${jobId}/proposals`, {
+      headers: clientHeaders,
+    });
+    expect(clientProposals.status).toBe(200);
+    const clientProposalsBody = await clientProposals.json() as { proposals: Array<{ id: string }> };
+    expect(clientProposalsBody.proposals).toHaveLength(1);
+
+    const clientAccepts = await app.request(`http://localhost:4000/api/proposals/${proposalId}`, {
+      method: "PATCH",
+      headers: clientHeaders,
+      body: JSON.stringify({ status: "accepted" }),
+    });
+    expect(clientAccepts.status).toBe(200);
+
+    const publicJobsAfterAcceptance = await app.request("http://localhost:4000/api/jobs");
+    const publicJobsBody = await publicJobsAfterAcceptance.json() as { jobs: Array<{ id: string }> };
+    expect(publicJobsBody.jobs.some((job) => job.id === jobId)).toBe(false);
+
+    const clientJobs = await app.request("http://localhost:4000/api/jobs/mine", {
+      headers: clientHeaders,
+    });
+    const clientJobsBody = await clientJobs.json() as { jobs: Array<{ id: string; status: string }> };
+    expect(clientJobsBody.jobs.find((job) => job.id === jobId)?.status).toBe("filled");
+
+    const freelancerProposals = await app.request("http://localhost:4000/api/proposals/mine", {
+      headers: freelancerHeaders,
+    });
+    const freelancerProposalsBody = await freelancerProposals.json() as { proposals: Array<{ id: string; status: string }> };
+    expect(freelancerProposalsBody.proposals.find((proposal) => proposal.id === proposalId)?.status).toBe("accepted");
+
+    const clientSignout = await app.request("http://localhost:4000/api/auth/sign-out", {
+      method: "POST",
+      headers: clientHeaders,
+    });
+    const freelancerSignout = await app.request("http://localhost:4000/api/auth/sign-out", {
+      method: "POST",
+      headers: freelancerHeaders,
+    });
+    expect(clientSignout.status).toBe(200);
+    expect(freelancerSignout.status).toBe(200);
 
     const afterSignout = await app.request("http://localhost:4000/api/profiles/me", {
-      headers: cookieHeaders,
+      headers: freelancerHeaders,
     });
     expect(afterSignout.status).toBe(401);
   });
