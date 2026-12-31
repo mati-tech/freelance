@@ -1,6 +1,59 @@
 -- T-05: enforce proposal decisions and one accepted proposal per job.
 BEGIN;
 
+CREATE OR REPLACE FUNCTION app_is_profile_party(target_profile uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM proposals p
+    JOIN jobs j ON j.id = p.job_id
+    WHERE (p.freelancer_profile_id = target_profile AND j.client_profile_id = app_current_profile_id())
+       OR (j.client_profile_id = target_profile AND p.freelancer_profile_id = app_current_profile_id())
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM contracts c
+    WHERE (c.freelancer_profile_id = target_profile AND c.client_profile_id = app_current_profile_id())
+       OR (c.client_profile_id = target_profile AND c.freelancer_profile_id = app_current_profile_id())
+  );
+$;
+
+CREATE OR REPLACE FUNCTION app_has_proposal_for_job(target_job uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM proposals p
+    WHERE p.job_id = target_job
+      AND p.freelancer_profile_id = app_current_profile_id()
+  );
+$;
+
+DROP POLICY IF EXISTS profiles_read ON profiles;
+CREATE POLICY profiles_read ON profiles FOR SELECT
+  USING (
+    visibility = 'public'
+    OR user_id = app_current_user_id()
+    OR app_is_admin()
+    OR app_is_profile_party(id)
+  );
+
+DROP POLICY IF EXISTS jobs_read ON jobs;
+CREATE POLICY jobs_read ON jobs FOR SELECT
+  USING (
+    status = 'published'
+    OR client_profile_id = app_current_profile_id()
+    OR app_is_admin()
+    OR app_has_proposal_for_job(id)
+  );
+
+COMMENT ON FUNCTION app_is_profile_party(uuid) IS
+  'Allows the client and freelancer in an existing proposal or contract to view each other’s profiles.';
+COMMENT ON FUNCTION app_has_proposal_for_job(uuid) IS
+  'Allows a freelancer to continue viewing a job they have applied to, including after it is filled or paused.';
+
 CREATE UNIQUE INDEX proposals_one_accepted_per_job_idx
   ON proposals (job_id)
   WHERE status = 'accepted';
