@@ -72,4 +72,15 @@ describe("database migrations", () => {
     expect(jobsMigration).toContain("close_job_after_proposal_acceptance");
     expect(jobsMigration).toContain("SET status = 'filled'");
   });
+
+  it("enforces contract creation, mutual completion, and one contract per job", () => {
+    expect(contractsMigration).toContain("contracts_one_per_job_idx");
+    expect(contractsMigration).toContain("enforce_contract_lifecycle");
+    expect(contractsMigration).toContain("app_create_contract_from_accepted_proposal");
+    expect(contractsMigration).toContain("app_accept_contract");
+    expect(contractsMigration).toContain("app_cancel_pending_contract");
+    expect(contractsMigration).toContain("app_confirm_contract_completion");
+    expect(contractsMigration).toContain("client_completed_at");
+    expect(contractsMigration).toContain("freelancer_completed_at");
+  });
 });
