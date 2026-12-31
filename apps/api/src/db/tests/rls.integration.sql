@@ -1,18 +1,10 @@
 -- Behavioral RLS smoke tests. Run only against disposable PostgreSQL.
--- The CI postgres superuser creates roles/fixtures, then exercises the policies
--- as non-owner roles. The whole script rolls back its fixtures and roles.
-BEGIN;
+-- The CI postgres superuser creates test roles/fixtures, then exercises policies
+-- as non-owner roles. Roles are disposable with the CI database.
+CREATE ROLE freelance_app_runtime NOLOGIN;
+CREATE ROLE freelance_service NOLOGIN;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'freelance_app_runtime') THEN
-    CREATE ROLE freelance_app_runtime NOLOGIN;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'freelance_service') THEN
-    CREATE ROLE freelance_service NOLOGIN;
-  END IF;
-END
-$$;
+BEGIN;
 
 GRANT USAGE ON SCHEMA public TO freelance_app_runtime, freelance_service;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO freelance_app_runtime;
