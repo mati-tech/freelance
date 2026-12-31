@@ -51,6 +51,7 @@ export default function JobsPage() {
         <nav className="market-nav">
           <Link href="/jobs/">Find work</Link>
           <Link href="/post-job/">Post a job</Link>
+          <Link href="/my-jobs/">My jobs</Link>
           <Link href="/my-proposals/">My proposals</Link>
           <Link href="/profile/">Profile</Link>
         </nav>
