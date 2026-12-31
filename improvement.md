@@ -21,7 +21,7 @@
 ## IMP-04 — Cross-origin authentication needs careful design
 - **Severity:** High
 - **Finding:** GitHub Pages and Render are separate origins; cookie domain, SameSite, Secure, CSRF, CORS, and custom-domain choices affect session security.
-- **Fix:** Decide public domains before implementing auth; prefer same-site custom subdomains where practical and test browser cookie behavior end-to-end.
+- **Fix:** Decide public domains before implementing production auth; prefer same-site custom subdomains where practical and test browser cookie behavior end-to-end.
 - **Status:** Open; blocks production auth configuration.
 
 ## IMP-05 — Static hosting requires a stable API origin
@@ -32,18 +32,24 @@
 
 ## IMP-06 — Database request context must be transaction-scoped
 - **Severity:** High
-- **Finding:** Row-level security uses PostgreSQL session settings to identify the authenticated user and trusted service workflows. Connection pools can leak session state if settings persist across requests.
-- **Fix:** Set identity and privilege flags transaction-locally after server-side authentication; use a non-owner API database role without BYPASSRLS and a separate migration owner.
-- **Status:** Design documented in T-03; adapter and pool-isolation behavior remain unimplemented and unverified.
+- **Finding:** Row-level security uses the transaction-local `app.user_id` setting to identify the authenticated user. Connection pools can leak session state if settings persist across requests.
+- **Fix:** Set identity transaction-locally after server-side authentication; use a non-owner API role without BYPASSRLS and a separate migration owner. Run every user-scoped query in that transaction.
+- **Status:** Design documented; API adapter and pool-isolation behavior remain to be implemented and tested.
 
 ## IMP-07 — RLS behavior needs adversarial integration tests
 - **Severity:** High
-- **Finding:** Current CI proves the migration applies and that RLS is enabled on all 11 tables, while Vitest checks selected SQL invariants. It does not yet prove actual row visibility and mutation boundaries under a restricted application role.
-- **Fix:** Add disposable-Postgres integration tests using a non-owner, non-BYPASSRLS role. Verify anonymous, client, freelancer, contract-party, service, and admin access; include cross-user reads/writes, role escalation attempts, and pooled-connection context reset. Review table grants, mutable columns, and security-definer function execution privileges.
-- **Status:** Open; required before T-04 exposes authenticated database operations.
+- **Finding:** The original T-03 CI only proved migration application and RLS enablement.
+- **Fix:** Run disposable-Postgres integration tests as restricted non-owner roles for private/public profile visibility, cross-user writes, admin/service privilege spoofing, and role-based access.
+- **Status:** Partially addressed in this branch; extend tests to every policy and new endpoint before production.
 
 ## IMP-08 — Database write policies need field-level API safeguards
 - **Severity:** High
 - **Finding:** RLS policies authorize rows, not individual columns. A row-level UPDATE policy alone does not prevent an API handler from accepting changes to sensitive fields such as profile role, ownership references, proposal status, or contract/payment state.
 - **Fix:** Use explicit server-side input schemas and allowlisted update columns; keep lifecycle transitions and privileged fields in dedicated service-controlled operations. Add negative tests for attempted field tampering.
 - **Status:** Open; required in the relevant API tasks.
+
+## IMP-09 — Custom PostgreSQL settings are not privilege credentials
+- **Severity:** High
+- **Finding:** Any database role can set arbitrary two-part custom GUCs. Treating `app.is_admin` or `app.is_service` as trusted authorization flags would let a compromised runtime query spoof privileged context.
+- **Fix:** Admin membership must come from a protected database allowlist; trusted service writes must require a distinct effective PostgreSQL role. Only the authenticated user identity remains a transaction-local application context value.
+- **Status:** Addressed by migration `0002_harden_trusted_context.sql`; keep separate role credentials and test deployment grants before hosted use.
