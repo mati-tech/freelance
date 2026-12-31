@@ -10,7 +10,7 @@
 - **Severity:** Medium
 - **Finding:** Fiat-denominated contracts with stablecoin fee conversion at quote time are selected. Fee base, exchange-rate source, rounding, quote expiry, payment timing, and payer flow remain open.
 - **Fix:** Present each party with an itemized quote showing fiat contract amount, 3% fee, fiat fee amount, stablecoin, rate, token amount, and expiry; require explicit acceptance before payment is treated as due.
-- **Status:** Partially resolved; conversion model selected, operational quote policy remains open.
+- **Status:** Partially resolved; conversion model selected and exact integer/rational calculation primitives added. Operational quote policy remains open.
 
 ## IMP-03 — TRON token allowlist is undecided
 - **Severity:** Medium
