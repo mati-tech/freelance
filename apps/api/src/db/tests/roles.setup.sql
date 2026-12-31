@@ -21,7 +21,11 @@ GRANT UPDATE (display_name, visibility, headline, bio, country_code, timezone,
               hourly_rate_minor, currency, updated_at) ON profiles TO freelance_app_runtime;
 GRANT REFERENCES ON "user" TO freelance_app_runtime;
 
-GRANT SELECT, INSERT ON jobs, proposals TO freelance_app_runtime;
+GRANT SELECT ON jobs, proposals TO freelance_app_runtime;
+GRANT INSERT (client_profile_id, title, description, budget_min_minor, budget_max_minor, currency)
+  ON jobs TO freelance_app_runtime;
+GRANT INSERT (job_id, freelancer_profile_id, cover_letter, proposed_amount_minor, currency)
+  ON proposals TO freelance_app_runtime;
 GRANT UPDATE (title, description, budget_min_minor, budget_max_minor, currency, status, updated_at)
   ON jobs TO freelance_app_runtime;
 GRANT UPDATE (status, updated_at) ON proposals TO freelance_app_runtime;
