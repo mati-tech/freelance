@@ -62,6 +62,21 @@ describe("content reports", () => {
     expect(client.query.mock.calls.some(([sql]) => sql.includes("reporter_profile_id = app_current_profile_id()"))).toBe(true);
   });
 
+  it("returns an admin moderation queue with the reported content context", async () => {
+    const row = { id: "report-1", target_type: "profile", target_summary: "Taylor", target_context: "Product designer" };
+    const { routes, client } = harness(async (sql) => ({
+      rows: sql.includes("SELECT app_is_admin()") ? [{ is_admin: true }]
+        : sql.includes("FROM content_reports r") ? [row] : [],
+    }));
+    const response = await routes.request("/admin?status=open");
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ reports: [row] });
+    const queueQuery = client.query.mock.calls.find(([sql]) => sql.includes("FROM content_reports r"))?.[0];
+    expect(queueQuery).toContain("LEFT JOIN jobs reported_job");
+    expect(queueQuery).toContain("LEFT JOIN reviews reported_review");
+    expect(queueQuery).toContain("target_summary");
+  });
+
   it("denies moderation access to non-admin users", async () => {
     const { routes } = harness(async (sql) => ({ rows: sql.includes("app_is_admin()") ? [{ is_admin: false }] : [] }));
     const response = await routes.request("/admin");
