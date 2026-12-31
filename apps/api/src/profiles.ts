@@ -14,6 +14,36 @@ function validNullableText(value: unknown, maxLength: number): value is string |
 export function createProfileRoutes(pool: Pool, auth: Auth) {
   const routes = new Hono();
 
+  routes.get("/", async (context) => {
+    const query = context.req.query("q")?.trim() ?? "";
+    const country = context.req.query("country")?.trim().toUpperCase() ?? "";
+    const pageValue = Number(context.req.query("page") ?? "1");
+    if (query.length > 100 || (country && !/^[A-Z]{2}$/.test(country))
+      || !Number.isInteger(pageValue) || pageValue < 1 || pageValue > 1000) {
+      return context.json({ error: "invalid_search" }, 400);
+    }
+
+    const result = await pool.query(
+      `SELECT p.id, p.display_name, p.headline, p.bio, p.country_code,
+              p.timezone, p.hourly_rate_minor, p.currency,
+              COALESCE(ROUND(AVG(r.rating)::numeric, 2), 0) AS average_rating,
+              COUNT(r.id)::integer AS review_count
+       FROM profiles p
+       LEFT JOIN reviews r ON r.reviewee_profile_id = p.id
+       WHERE p.visibility = 'public'
+         AND p.kind IN ('freelancer', 'both')
+         AND ($1::text = '' OR p.display_name ILIKE '%' || $1 || '%'
+              OR COALESCE(p.headline, '') ILIKE '%' || $1 || '%'
+              OR COALESCE(p.bio, '') ILIKE '%' || $1 || '%')
+         AND ($2::text = '' OR p.country_code = $2)
+       GROUP BY p.id
+       ORDER BY COUNT(r.id) DESC, p.updated_at DESC, p.id
+       LIMIT 20 OFFSET $3`,
+      [query, country, (pageValue - 1) * 20],
+    );
+    return context.json({ profiles: result.rows, page: pageValue, pageSize: 20 });
+  });
+
   routes.get("/:id/reviews", async (context) => {
     const profileId = context.req.param("id");
     if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
