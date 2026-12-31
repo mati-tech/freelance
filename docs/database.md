@@ -67,4 +67,4 @@ Do not point these commands at production. Production migrations require a separ
 - Token allowlisting, confirmation thresholds, wallet configuration, and live payment acceptance are not implemented here.
 
 ## Next
-T-07 must add a reviewed transaction verifier and explicit token allowlist; never trust a transaction hash supplied by the browser. Payment fees must remain separate from contract completion until the legal and operating model is approved.
+T-07 must add a testnet-only transaction verifier, explicit server-side token allowlist, idempotent chain-event ingestion, and fee-ledger foundation. Keep live payments disabled. Never trust a transaction hash supplied by the browser. Payment fees must remain separate from contract completion until the legal and operating model is approved.
