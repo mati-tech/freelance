@@ -1,1 +1,0 @@
-Read AGENT.md before doing anything, then read improvement.md and PROJECT_STATUS.md. Follow all hard rules. Claim one task before work, use one task per PR, Conventional Commits, and require green CI. Do not enable live crypto payments or make production changes without owner approval.

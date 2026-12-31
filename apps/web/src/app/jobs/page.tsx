@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function JobsPage(){return <main className="simple-page"><Link className="wordmark" href="/">freelance<span>.</span></Link><p className="eyebrow">Marketplace preview</p><h1>Find work that <em>moves you forward.</em></h1><p>Job discovery is part of the next product milestone. The marketplace scaffold is ready for it.</p><Link className="button button-primary" href="/">Back to home</Link></main>}

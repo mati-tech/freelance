@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function ProfessionalsPage(){return <main className="simple-page"><Link className="wordmark" href="/">freelance<span>.</span></Link><p className="eyebrow">Marketplace preview</p><h1>Meet people who <em>care about craft.</em></h1><p>Professional profiles and search are coming in a later milestone. The static frontend is ready to grow.</p><Link className="button button-primary" href="/">Back to home</Link></main>}

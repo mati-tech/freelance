@@ -1,24 +1,24 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Bootstrap / planning
+**Stage:** Application scaffold
 
-## Architecture decision
+## Architecture
 - Static Next.js frontend → GitHub Pages.
-- TypeScript API → Render.
+- Hono / TypeScript API → Render.
 - Neon Postgres → API-only database access.
-- TRON testnet-first payment adapter; multiple allowlisted TRC-20 assets; 3% fee per party.
+- TRON payment adapter remains testnet-first; live payments disabled.
 
-## What exists
-- Product mission, initial payment defaults, architecture, and backlog recorded in AGENT.md.
+## Completed
+- **T-01 — Project foundation:** merged to main.
 
-## In flight
-- **T-01 — Project foundation** (agent-gpt): coordination docs and CI baseline.
+## In review
+- **T-02 — Static frontend and Render API scaffold:** Next.js static export, landing page, placeholder marketplace routes, Hono API health endpoint, explicit CORS allowlist, Vitest tests, CI quality pipeline, and API Docker image.
 
 ## Not started
-- Frontend/API scaffold, Neon schema/auth, marketplace workflows, payment adapter, deployment workflows.
+- Neon schema and access control, authentication, user profiles, job/proposal workflows, contracts/reviews, payment verification, and admin tools.
 
-## Owner decisions still needed
+## Decisions needed before later milestones
 - Exact TRC-20 assets and payment verification provider.
 - Fee calculation details (fee base, rounding, payment/deduction flow).
 - Auth cookie/session and public frontend/API domain strategy.
