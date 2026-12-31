@@ -321,7 +321,7 @@ BEGIN
     RAISE EXCEPTION 'one completion confirmation must not complete the contract';
   END IF;
 END
-$;
+$$;
 -- Fee quotes can only be created after both parties confirm contract completion.
 RESET ROLE;
 SET LOCAL ROLE freelance_service;
@@ -544,7 +544,7 @@ BEGIN
     RAISE EXCEPTION 'service should see one due fee ledger entry per accepted side, saw %', ledger_count;
   END IF;
 END
-$;
+$$;
 INSERT INTO audit_events (actor_user_id, action, entity_type)
 VALUES ('20000000-0000-4000-8000-000000000001', 'test', 'profile');
 
