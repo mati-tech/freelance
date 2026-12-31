@@ -145,7 +145,7 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
         }
 
         const job = await client.query(
-          "SELECT id, client_profile_id, currency FROM jobs WHERE id = $1 AND status = 'published'",
+          "SELECT id, client_profile_id, currency FROM jobs WHERE id = $1 AND status = 'published' FOR UPDATE",
           [jobId],
         );
         if (!job.rows[0]) return { error: "job_not_found" as const };
