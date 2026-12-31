@@ -1,1 +1,6 @@
-export default [{ignores:["dist/**","node_modules/**"]},{files:["src/**/*.ts"],languageOptions:{ecmaVersion:"latest",sourceType:"module"},rules:{"no-constant-condition":"error","no-debugger":"error","no-duplicate-imports":"error","no-unreachable":"error"}}];
+import tseslint from "typescript-eslint";
+export default tseslint.config(
+  ...tseslint.configs.recommended,
+  { ignores: ["dist/**", "node_modules/**"] },
+  { files: ["src/**/*.ts"], rules: { "no-debugger": "error", "no-duplicate-imports": "error", "no-unreachable": "error" } },
+);
