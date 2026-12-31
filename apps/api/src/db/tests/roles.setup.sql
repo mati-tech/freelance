@@ -43,8 +43,10 @@ GRANT REFERENCES ON "user" TO freelance_auth;
 
 -- Trusted service role is separate from the normal runtime login.
 GRANT SELECT, INSERT, UPDATE, DELETE
-  ON contracts, payment_intents, chain_transactions, fee_ledger, fee_quotes, audit_events
+  ON contracts, payment_intents, chain_transactions, fee_ledger, audit_events
   TO freelance_service;
+GRANT SELECT, INSERT ON fee_quotes TO freelance_service;
+GRANT UPDATE (status) ON fee_quotes TO freelance_service;
 GRANT SELECT ON fee_asset_allowlist TO freelance_service;
 GRANT EXECUTE ON FUNCTION app_create_fee_quote(
   uuid, fee_side, bigint, bigint, smallint, varchar, varchar, smallint,
