@@ -299,6 +299,12 @@ BEGIN
 END
 $$;
 
+REVOKE ALL ON FUNCTION app_create_contract_from_accepted_proposal(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app_accept_contract(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app_cancel_pending_contract(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app_confirm_contract_completion(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION enforce_contract_lifecycle() FROM PUBLIC;
+
 COMMENT ON FUNCTION app_create_contract_from_accepted_proposal(uuid) IS
   'Creates an immutable pending contract for the client from their accepted proposal.';
 COMMENT ON FUNCTION app_accept_contract(uuid) IS
