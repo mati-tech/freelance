@@ -52,6 +52,7 @@ CI uses a disposable PostgreSQL 17 service to apply migrations, provision restri
 - [Jobs and proposals](docs/jobs-and-proposals.md)
 - [Contracts and reviews](docs/contracts-and-reviews.md)
 - [Content reporting and moderation](docs/moderation.md)
+- [Freelancer portfolio](docs/portfolio.md)
 - [Crypto payment safety and TRON verifier](docs/payments.md)
 - [Open improvements and risks](improvement.md)
 
