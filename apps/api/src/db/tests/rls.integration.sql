@@ -11,6 +11,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO freelance
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO freelance_service;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO freelance_app_runtime, freelance_service;
 
+INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES
+  ('20000000-0000-4000-8000-000000000001', 'Test client', 'client@example.test', false),
+  ('20000000-0000-4000-8000-000000000002', 'Private freelancer', 'freelancer@example.test', false),
+  ('20000000-0000-4000-8000-000000000003', 'Test admin', 'admin@example.test', true);
+
 INSERT INTO profiles (id, user_id, kind, visibility, display_name) VALUES
   ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'client', 'public', 'Test client'),
   ('10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'freelancer', 'private', 'Private freelancer'),
@@ -48,10 +53,22 @@ BEGIN
     RAISE EXCEPTION 'private profile leaked across users';
   END IF;
 
+  IF (SELECT count(*) FROM app_admin_users) <> 0 THEN
+    RAISE EXCEPTION 'runtime role read the private admin allowlist directly';
+  END IF;
+
   BEGIN
     INSERT INTO profiles (user_id, kind, display_name)
     VALUES ('20000000-0000-4000-8000-000000000002', 'client', 'Impersonated');
     RAISE EXCEPTION 'runtime role inserted a profile for another user';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO audit_events (actor_user_id, action, entity_type)
+    VALUES ('20000000-0000-4000-8000-000000000001', 'test', 'profile');
+    RAISE EXCEPTION 'runtime role wrote a service-only audit event';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
@@ -67,6 +84,8 @@ BEGIN
   END IF;
 END
 $$;
+INSERT INTO audit_events (actor_user_id, action, entity_type)
+VALUES ('20000000-0000-4000-8000-000000000001', 'test', 'profile');
 
 RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
