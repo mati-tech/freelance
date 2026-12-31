@@ -3,7 +3,7 @@ import { createApp } from "./app.js";
 
 describe("API", () => {
   it("returns a healthy response", async () => {
-    const response = await createApp().request("/health");
+    const response = await createApp({}).request("/health");
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ status: "ok" });
   });
@@ -30,13 +30,14 @@ describe("API", () => {
   });
 
   it("keeps authentication disabled when no database is configured", async () => {
-    const app = createApp();
+    const app = createApp({});
     const authResponse = await app.request("/api/auth/get-session");
     const profileResponse = await app.request("/api/profiles/me");
 
     expect(authResponse.status).toBe(503);
     expect(profileResponse.status).toBe(503);
     await expect(authResponse.json()).resolves.toEqual({ error: "auth_not_configured" });
+    await app.close();
   });
 
   it("requires a separate auth database connection and same-site HTTPS origins in production", () => {
