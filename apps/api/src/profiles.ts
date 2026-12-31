@@ -44,13 +44,37 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
     return context.json({ profiles: result.rows, page: pageValue, pageSize: 20 });
   });
 
+
+  routes.get("/:id", async (context) => {
+    const profileId = context.req.param("id");
+    if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
+    const result = await pool.query(
+      `SELECT p.id, p.display_name, p.headline, p.bio, p.country_code,
+              p.timezone, p.hourly_rate_minor, p.currency,
+              COALESCE(ROUND(AVG(r.rating)::numeric, 2), 0) AS average_rating,
+              COUNT(r.id)::integer AS review_count
+       FROM profiles p
+       LEFT JOIN reviews r ON r.reviewee_profile_id = p.id
+       WHERE p.id = $1 AND p.visibility = 'public'
+         AND p.kind IN ('freelancer', 'both')
+       GROUP BY p.id
+       LIMIT 1`,
+      [profileId],
+    );
+    if (!result.rows[0]) return context.json({ error: "profile_not_found" }, 404);
+    return context.json({ profile: result.rows[0] });
+  });
+
   routes.get("/:id/reviews", async (context) => {
     const profileId = context.req.param("id");
     if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
     const result = await pool.query(
       `SELECT r.id, r.contract_id, r.rating, r.comment, r.created_at,
-              reviewer.display_name AS reviewer_name
+              CASE WHEN reviewer.visibility = 'public'
+                   THEN reviewer.display_name ELSE 'Verified marketplace member' END AS reviewer_name
        FROM reviews r
+       JOIN profiles target ON target.id = r.reviewee_profile_id
+         AND target.visibility = 'public' AND target.kind IN ('freelancer', 'both')
        LEFT JOIN profiles reviewer ON reviewer.id = r.reviewer_profile_id
        WHERE r.reviewee_profile_id = $1
        ORDER BY r.created_at DESC

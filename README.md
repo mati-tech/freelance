@@ -8,7 +8,7 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Neon/PostgreSQL schema with row-level security and separate authentication/runtime database roles.
 - Better Auth email/password registration and protected profiles.
 - Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
-- Public professional directory with name/expertise search, country filtering, hourly-rate display, and review summaries.
+- Public professional directory with name/expertise search, country filtering, hourly-rate display, review summaries, and individual profile pages with public reviews.
 - Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
 - Initial Nile-only TRC-20 solidified receipt verifier library; no payment-intent creation or payment settlement is enabled.
 

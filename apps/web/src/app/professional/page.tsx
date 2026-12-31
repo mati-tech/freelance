@@ -1,0 +1,145 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Profile = {
+  id: string;
+  display_name: string;
+  headline: string | null;
+  bio: string | null;
+  country_code: string | null;
+  timezone: string | null;
+  hourly_rate_minor: string | null;
+  currency: string | null;
+  average_rating: string | number;
+  review_count: number;
+};
+
+type Review = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  reviewer_name: string;
+  created_at: string;
+};
+
+const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL
+  ?? (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "")).replace(/\/$/, "");
+
+function formatRate(profile: Profile) {
+  if (profile.hourly_rate_minor === null || !profile.currency) return "Rate not listed";
+  return `${(Number(profile.hourly_rate_minor) / 100).toLocaleString(undefined, {
+    style: "currency", currency: profile.currency.trim(),
+  })} / hr`;
+}
+
+export default function ProfessionalProfilePage() {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
+      setError("This professional profile link is invalid.");
+      setLoading(false);
+      return;
+    }
+    const profileId = id;
+    if (!apiBaseUrl) {
+      setError("The API URL is not configured in this static build.");
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    async function load() {
+      try {
+        const response = await fetch(`${apiBaseUrl}/api/profiles/${encodeURIComponent(profileId)}`);
+        const result = await response.json();
+        if (!response.ok) throw new Error(response.status === 404
+          ? "This profile is unavailable or is no longer public."
+          : result?.error ?? "Could not load this profile.");
+        const reviewResponse = await fetch(`${apiBaseUrl}/api/profiles/${encodeURIComponent(profileId)}/reviews`);
+        const reviewResult = await reviewResponse.json();
+        if (!reviewResponse.ok) throw new Error(reviewResult?.error ?? "Could not load reviews.");
+        if (active) {
+          setProfile(result.profile as Profile);
+          setReviews(reviewResult.reviews as Review[]);
+        }
+      } catch (caught) {
+        if (active) setError(caught instanceof Error ? caught.message : "Could not load this profile.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <main className="marketplace-page">
+      <header className="profile-header">
+        <Link className="wordmark" href="/">freelance<span>.</span></Link>
+        <nav className="market-nav" aria-label="Main navigation">
+          <Link href="/jobs/">Find work</Link>
+          <Link href="/professionals/">Find talent</Link>
+          <Link href="/post-job/">Post a job</Link>
+          <Link href="/sign-in/">Sign in</Link>
+        </nav>
+      </header>
+      <section className="market-content professional-detail">
+        <Link className="professional-back" href="/professionals/">← All professionals</Link>
+        {loading ? <p className="empty-state">Loading professional profile…</p>
+          : error ? <div className="empty-state" role="alert">{error}<p><Link href="/professionals/">Browse all professionals</Link></p></div>
+          : profile ? <>
+            <div className="professional-detail-card">
+              <div className="professional-avatar professional-avatar-large" aria-hidden="true">
+                {profile.display_name.trim().charAt(0).toUpperCase()}
+              </div>
+              <p className="eyebrow">Independent professional</p>
+              <h1>{profile.display_name}</h1>
+              <h2>{profile.headline || "Freelancer"}</h2>
+              <div className="professional-detail-meta">
+                <span>{profile.country_code || "Location not listed"}</span>
+                {profile.timezone && <span>{profile.timezone}</span>}
+                <span>{formatRate(profile)}</span>
+              </div>
+              <div className="professional-detail-rating">
+                <strong>{profile.review_count ? `★ ${Number(profile.average_rating).toFixed(1)}` : "New"}</strong>
+                <span>{profile.review_count} {profile.review_count === 1 ? "review" : "reviews"}</span>
+              </div>
+              <div className="professional-detail-bio">
+                <h3>About</h3>
+                <p>{profile.bio || "This professional has not added a biography yet."}</p>
+              </div>
+              <div className="professional-detail-actions">
+                <Link className="button button-primary" href="/post-job/">Post a project</Link>
+                <Link className="button button-secondary" href="/sign-in/">Sign in to get started</Link>
+              </div>
+            </div>
+            <section className="profile-reviews">
+              <div className="profile-reviews-heading">
+                <div><p className="eyebrow">Client experiences</p><h2>Reviews</h2></div>
+                <strong>{profile.review_count} <span>total</span></strong>
+              </div>
+              {reviews.length ? <div className="profile-review-list">
+                {reviews.map((review) => (
+                  <article className="profile-review" key={review.id}>
+                    <div className="profile-review-top">
+                      <strong>{review.reviewer_name || "Verified marketplace member"}</strong>
+                      <span aria-label={`${review.rating} out of 5 stars`}>{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</span>
+                    </div>
+                    {review.comment && <p>{review.comment}</p>}
+                    <small>{new Date(review.created_at).toLocaleDateString()}</small>
+                  </article>
+                ))}
+              </div> : <div className="empty-state">No written reviews yet. Completed projects can build this professional’s reputation.</div>}
+            </section>
+          </> : null}
+      </section>
+    </main>
+  );
+}

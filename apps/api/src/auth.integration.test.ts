@@ -271,6 +271,13 @@ describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integra
     });
     expect(freelancerReview.status).toBe(201);
 
+    const makeFreelancerProfilePublic = await app.request("http://localhost:4000/api/profiles/me", {
+      method: "PATCH",
+      headers: freelancerHeaders,
+      body: JSON.stringify({ visibility: "public" }),
+    });
+    expect(makeFreelancerProfilePublic.status).toBe(200);
+
     const publicProfileReviews = await app.request(`http://localhost:4000/api/profiles/${freelancerProfileId}/reviews`);
     expect(publicProfileReviews.status).toBe(200);
     const publicProfileReviewsBody = await publicProfileReviews.json() as { reviews: Array<{ rating: number }> };
