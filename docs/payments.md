@@ -1,7 +1,7 @@
 # Crypto payments and TRON verification
 
 ## Current state (T-07)
-PR #9 merged a standalone, read-only TRON Nile verifier library. It is not yet mounted as a payment API and does not create payment intents, write chain transactions, update the fee ledger, or accept live payments.
+PR #9 merged a standalone, read-only TRON Nile verifier library. It is not yet mounted as a payment API and does not create payment intents or write chain transactions. The current T-07 increment adds post-completion fee quotes and payer acceptance; accepted quotes create fiat-denominated ledger entries marked due, but no entry is marked paid.
 
 The verifier:
 - Uses the Nile endpoint `https://nile.trongrid.io/walletsolidity/gettransactioninfobyid` only.
@@ -39,12 +39,13 @@ The verifier:
 The quote builder is a pure domain function. It does not fetch rates, decide the fee base or token, persist quotes, create invoices/payment intents, or accept payments. It rejects malformed IDs/amounts, a fee base larger than the contract amount, malformed currencies/token metadata, invalid timestamps, future-dated rates, and non-positive quote windows. The caller must pass a token selected from a server-controlled allowlist; no allowlist entries are configured by this work.
 
 ## Persisted quote and acceptance lifecycle
-Migration `0006_fee_quotes.sql` adds an immutable quote snapshot containing the contract's fiat terms, explicit fee base/rate/rounding, selected token metadata, rational exchange rate and source timestamp, token atomic amount, quote time, and expiry. It only permits one active quote per contract side; an expired offer can be replaced, but an accepted quote cannot.
+Migration `0006_fee_quotes.sql` adds an initially empty `fee_asset_allowlist` (TRON Nile only for this milestone) and an immutable quote snapshot containing the contract's fiat terms, explicit fee base/rate/rounding, selected token metadata, rational exchange rate and source timestamp, token atomic amount, quote time, and expiry. It only permits one active quote per contract side; an expired offer can be replaced, but an accepted quote cannot.
 
-- The service-only `app_create_fee_quote` function rejects contracts that are not completed, derives the payer profile and fiat contract amount/currency from the contract row, and persists the server-supplied calculation snapshot. It uses the database clock for quote time and validates the expiry window.
+- The service-only `app_create_fee_quote` function rejects contracts that are not completed, derives the payer profile and fiat contract amount/currency from the contract row, checks the exact token symbol/contract/decimals against the enabled TRON Nile allowlist, and persists the server-supplied calculation snapshot. It uses the database clock for quote time and validates the expiry window.
+- The allowlist is empty in application migrations; the disposable CI database seeds a fake token solely to test the allowlist path. No production token is approved or enabled.
 - The authenticated payer can read only their own quotes through `GET /api/contracts/:id/fee-quotes` and accept one through `POST /api/contracts/:id/fee-quotes/:quoteId/accept`.
 - `app_accept_fee_quote` verifies the payer, completed contract, and unexpired offer. Acceptance is idempotent and creates a linked fiat-denominated `fee_ledger` row with status `due`.
-- Quote creation still requires a trusted service-role connection and a configured rate source/token allowlist. Neither is configured by this increment. The API does not expose a public quote-creation endpoint.
+- Quote creation still requires a trusted service-role connection, a configured rate source, and an explicitly enabled token allowlist entry. No production provider or token is configured by this increment. The API does not expose a public quote-creation endpoint.
 - Quote acceptance does not create a crypto payment intent, verify a chain transfer, or mark the fee paid. Those are later T-07 steps.
 
 ## Remaining decisions before fee invoices
