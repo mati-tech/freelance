@@ -11,8 +11,8 @@ Owner / approval authority: mati-tech
 |---|---|---|
 | Repository foundation | Complete and merged | Coordination docs, CI |
 | Static frontend and Render API scaffold | Complete and merged (PR #2) | `apps/web`, `apps/api` |
-| Neon schema and RLS migration | Implemented; PR #3 CI passed; awaiting merge | `apps/api/src/db`, `docs/database.md` |
-| Authentication / profiles | Not started | T-04 |
+| Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
+| Authentication / profiles | Next task | T-04 |
 | Jobs / proposals / contracts | Not started | T-05 / T-06 |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
@@ -57,7 +57,7 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 - Set identity/privilege context transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
 - The runtime API database role must be a non-owner role without `BYPASSRLS`; use a separate migration owner.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or explicit field-level update allowlists.
-- Treat the current T-03 migration as an initial schema foundation. Before exposing user data, add behavioral RLS tests using a restricted non-owner role and review all write policies, grants, and security-definer functions.
+- Before exposing user data, add behavioral RLS tests using a restricted non-owner role and review all write policies, grants, and security-definer functions.
 
 ## Conventions and hard rules
 - One backlog task per branch and PR; conventional commits; strict TypeScript.
@@ -66,12 +66,12 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 - Do not claim tests pass unless actually run and observed.
 
 ## Workflow
-Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and latest main. One task per branch/PR. CI must be green. A task is done only when lint, typecheck, tests, build, acceptance criteria, security review, and docs are complete. PR description must state changes, rationale, tests, and task ID.
+Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and latest main. One task per branch and PR. CI must be green. A task is done only when lint, typecheck, tests, build, acceptance criteria, security review, and docs are complete. PR description must state changes, rationale, tests, and task ID.
 
 ## Backlog
 - **T-01 — Project foundation:** Complete; merged.
 - **T-02 — Static frontend and Render API:** Complete; PR #2 merged.
-- **T-03 — Neon schema and access control:** Implemented; PR #3 CI passed, awaiting merge. Add behavioral RLS/privilege tests and review write-policy boundaries before auth integration.
+- **T-03 — Neon schema and access control:** Complete; PR #3 merged. Behavioral RLS/privilege tests and review of write-policy boundaries remain required before authenticated data access.
 - **T-04 — Authentication and profiles:** Better Auth integration, secure session handling, profile editing, and transaction-scoped DB identity adapter.
 - **T-05 — Jobs and proposals:** Job creation/search and proposal lifecycle with server-side authorization.
 - **T-06 — Contracts and reputation:** Validated contract lifecycle and reviews.
