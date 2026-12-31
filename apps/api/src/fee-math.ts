@@ -23,6 +23,9 @@ export function roundPositiveRational(
   mode: RoundingMode,
 ): bigint {
   if (numerator < 0n || denominator <= 0n) throw new Error("invalid_rational_amount");
+  if (mode !== "down" && mode !== "up" && mode !== "half_up") {
+    throw new Error("unsupported_rounding_mode");
+  }
   const quotient = numerator / denominator;
   const remainder = numerator % denominator;
   if (remainder === 0n || mode === "down") return quotient;
