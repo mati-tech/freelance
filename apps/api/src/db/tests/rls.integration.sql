@@ -197,7 +197,6 @@ VALUES (
   'EUR'
 );
 
-DO $$
 RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
 SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000001', true);
