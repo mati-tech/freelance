@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
+type ProposalPatchResult = { proposal: unknown } | { error: "proposal_not_found" | "invalid_proposal_status_transition" | "job_not_open_for_decisions" };
+
 export function createProposalRoutes(pool: Pool, auth: Auth) {
   const routes = new Hono();
 
@@ -49,9 +51,9 @@ export function createProposalRoutes(pool: Pool, auth: Auth) {
     }
     const nextStatus = body.status;
 
-    let result: Awaited<ReturnType<typeof withUserTransaction<{ proposal: unknown } | { error: "proposal_not_found" | "invalid_proposal_status_transition" | "job_not_open_for_decisions" }>>>;
+    let result: ProposalPatchResult;
     try {
-      result = await withUserTransaction(pool, userId, async (client) => {
+      result = await withUserTransaction<ProposalPatchResult>(pool, userId, async (client) => {
         // Read the proposal to identify its job, then lock the job before the proposal.
         // This serializes decisions for a job and avoids competing acceptances deadlocking.
         const reference = await client.query(
