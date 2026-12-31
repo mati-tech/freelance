@@ -68,12 +68,15 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
     if (!userId) return context.json({ error: "unauthorized" }, 401);
 
     const body: unknown = await context.req.json().catch(() => null);
-    if (!isRecord(body)
-      || Object.keys(body).some((key) => !["kind", "displayName"].includes(key))
-      || !["client", "freelancer", "both"].includes(String(body.kind))
-      || typeof body.displayName !== "string"
-      || body.displayName.trim().length < 2
-      || body.displayName.trim().length > 80) {
+    if (!isRecord(body)) return context.json({ error: "invalid_profile" }, 400);
+    const kind = body.kind;
+    const displayName = body.displayName;
+    if (Object.keys(body).some((key) => !["kind", "displayName"].includes(key))
+      || typeof kind !== "string"
+      || !["client", "freelancer", "both"].includes(kind)
+      || typeof displayName !== "string"
+      || displayName.trim().length < 2
+      || displayName.trim().length > 80) {
       return context.json({ error: "invalid_profile" }, 400);
     }
 
@@ -83,7 +86,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
          VALUES (app_current_user_id(), $1, $2)
          ON CONFLICT (user_id) DO NOTHING
          RETURNING ${profileColumns}`,
-        [body.kind, body.displayName.trim()],
+        [kind, displayName.trim()],
       );
       return result.rows[0] ?? null;
     });
