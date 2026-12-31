@@ -6,7 +6,12 @@ export interface AppEnvironment {
   FRONTEND_ORIGINS?: string;
 }
 
-export function createApp(env: AppEnvironment = process.env) {
+export function createApp(
+  env: AppEnvironment = {
+    FRONTEND_ORIGIN: process.env.FRONTEND_ORIGIN,
+    FRONTEND_ORIGINS: process.env.FRONTEND_ORIGINS,
+  },
+) {
   const configuredOrigins = env.FRONTEND_ORIGINS?.trim() || env.FRONTEND_ORIGIN || "http://localhost:3000";
   const allowedOrigins = configuredOrigins.split(",").map((origin) => origin.trim()).filter(Boolean);
   const app = new Hono();
