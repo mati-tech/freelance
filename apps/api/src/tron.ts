@@ -168,7 +168,6 @@ export class TronGridClient {
   constructor(
     private readonly apiKey?: string,
     private readonly fetchImpl: typeof fetch = fetch,
-    private readonly baseUrl = TRON_NILE_BASE_URL,
   ) {}
 
   async getSolidifiedTransactionInfo(transactionHash: string): Promise<SolidifiedTransactionInfo | null> {
@@ -179,7 +178,7 @@ export class TronGridClient {
     let response: Response;
     try {
       response = await this.fetchImpl(
-        this.baseUrl + "/walletsolidity/gettransactioninfobyid",
+        TRON_NILE_BASE_URL + "/walletsolidity/gettransactioninfobyid",
         {
           method: "POST",
           headers: {
