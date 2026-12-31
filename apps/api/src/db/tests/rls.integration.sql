@@ -399,6 +399,16 @@ BEGIN
     OR client_quote.fiat_fee_minor <> 3600 OR client_quote.token_amount_atomic <> 39600000 THEN
     RAISE EXCEPTION 'quote did not preserve fiat terms and exact token conversion';
   END IF;
+  BEGIN
+    PERFORM app_create_fee_quote(
+      target_contract, 'client', 120000, 3600, 2,
+      'UNLISTED', 'TUnlistedTokenContractAddress', 6, 11, 10, 'test-fixture',
+      now(), 39600000, 'half_up', 'up', now() + interval '15 minutes'
+    );
+    RAISE EXCEPTION 'service created a quote for a token outside the allowlist';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
   PERFORM set_config('app.test_client_fee_quote_id', client_quote.id::text, true);
   PERFORM set_config('app.test_freelancer_fee_quote_id', freelancer_quote.id::text, true);
 END
