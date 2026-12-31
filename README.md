@@ -23,7 +23,7 @@ The browser never connects directly to the database. Keep database URLs, auth se
 2. Copy `apps/api/.env.example` to `apps/api/.env`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local`.
 4. Configure local auth/runtime database URLs and the Better Auth secret as described in [authentication](docs/authentication.md).
-5. Apply migrations `0001` through `0005` from `apps/api/src/db/migrations` to a disposable local database.
+5. Apply migrations `0001` through `0007` from `apps/api/src/db/migrations` to a disposable local database.
 6. Start the API and frontend from the repository root:
 
 ```bash
