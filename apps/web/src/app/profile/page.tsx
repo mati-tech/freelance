@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 type Profile = {
   id: string;
@@ -94,6 +95,10 @@ export default function ProfilePage() {
     const form = new FormData(event.currentTarget);
     const rate = String(form.get("hourlyRate") ?? "").trim();
     const currency = String(form.get("currency") ?? "").trim().toUpperCase();
+    if (Boolean(rate) !== Boolean(currency)) {
+      setError("Enter both an hourly rate and its currency, or leave both blank.");
+      return;
+    }
     const payload = {
       displayName: String(form.get("displayName") ?? "").trim(),
       headline: String(form.get("headline") ?? "").trim() || null,
