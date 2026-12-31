@@ -144,7 +144,7 @@ export default function MyJobsPage() {
     <main className="marketplace-page">
       <header className="profile-header">
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
-        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/post-job/">Post a job</Link><Link href="/profile/">Profile</Link></nav>
+        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/post-job/">Post a job</Link><Link href="/my-proposals/">My proposals</Link><Link href="/my-contracts/">My contracts</Link><Link href="/profile/">Profile</Link></nav>
       </header>
       <section className="market-content">
         <p className="eyebrow">Your hiring workspace</p>
