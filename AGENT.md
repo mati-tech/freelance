@@ -13,7 +13,7 @@ Owner / approval authority: mati-tech
 | Static frontend and Render API scaffold | Complete and merged (PR #2) | `apps/web`, `apps/api` |
 | Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
 | RLS trusted-context hardening and behavioral tests | Complete and merged (PR #4) | Migration `0002`, `apps/api/src/db/tests` |
-| Authentication / profiles | Next task | T-04 |
+| Authentication / profiles | Implemented on feature branch; CI pending | T-04 |
 | Jobs / proposals / contracts | Not started | T-05 / T-06 |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
@@ -22,7 +22,7 @@ Owner / approval authority: mati-tech
 - Frontend: Next.js + TypeScript static export to GitHub Pages; no browser secrets.
 - Backend: Hono + Node.js TypeScript API on Render; owns authentication, authorization, validation, and business logic.
 - Database: Neon Postgres, API-only pooled connection; versioned SQL migrations in `apps/api/src/db/migrations`.
-- Authentication: Better Auth is planned; cross-origin cookie, CSRF, and CORS design is required before production T-04 configuration.
+- Authentication: Better Auth email/password on the API; production requires separate auth/runtime database roles, custom same-site HTTPS domains, and an email verification provider.
 - Tests: Vitest plus disposable PostgreSQL/RLS integration tests; Playwright later.
 - CI: GitHub Actions for lint, typecheck, tests, build, and disposable PostgreSQL migration/security validation. Docker for API.
 - Payments: TRON testnet-first, server-verified, explicit TRC-20 allowlist.
@@ -75,7 +75,7 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-02 — Static frontend and Render API:** Complete; PR #2 merged.
 - **T-03 — Neon schema and access control:** Complete; PR #3 merged.
 - **T-03a — Trusted database context hardening:** Complete; PR #4 merged. Expand RLS tests as new policies/endpoints are introduced.
-- **T-04 — Authentication and profiles:** Better Auth integration, secure session handling, profile editing, and transaction-scoped DB identity adapter.
+- **T-04 — Authentication and profiles:** In progress on `feat/T-04-auth-profiles`; Better Auth, UUID user IDs, protected profile API/UI, and transaction-scoped DB identity. Email verification and production mail delivery remain launch gates.
 - **T-05 — Jobs and proposals:** Job creation/search and proposal lifecycle with server-side authorization.
 - **T-06 — Contracts and reputation:** Validated contract lifecycle and reviews.
 - **T-07 — TRON payment verification and fee ledger:** testnet-first, allowlisted token checks, idempotency, 3% fee entries for both parties.

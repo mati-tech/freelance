@@ -38,10 +38,21 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0001_initial_schema.sql
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0002_harden_trusted_context.sql
+          psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0003_better_auth.sql
           test "$(psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity")" = "12"
+      - name: Provision restricted database roles
+        run: psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/tests/roles.setup.sql
       - name: Verify row-level security behavior as restricted roles
         run: psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/tests/rls.integration.sql
       - name: Test
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://freelance_app_runtime:runtime-test@localhost:5432/freelance_test
+          AUTH_DATABASE_URL: postgresql://freelance_auth:auth-test@localhost:5432/freelance_test
+          BETTER_AUTH_SECRET: ci-only-secret-for-tests-32-characters-min
+          BETTER_AUTH_URL: http://localhost:4000
+          FRONTEND_ORIGINS: http://localhost:3000
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/freelance_test
         run: npm test
       - name: Build
         run: npm run build

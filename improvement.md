@@ -20,9 +20,9 @@
 
 ## IMP-04 — Cross-origin authentication needs careful design
 - **Severity:** High
-- **Finding:** GitHub Pages and Render are separate origins; cookie domain, SameSite, Secure, CSRF, CORS, and custom-domain choices affect session security.
-- **Fix:** Decide public domains before implementing production auth; prefer same-site custom subdomains where practical and test browser cookie behavior end-to-end.
-- **Status:** Open; blocks production auth configuration.
+- **Finding:** GitHub Pages and Render default hostnames are different sites; cookie domain, SameSite, Secure, CSRF, CORS, and custom-domain choices affect session security.
+- **Fix:** Use custom frontend/API subdomains under one registrable site domain; keep exact origins in CORS and Better Auth trusted origins.
+- **Status:** Production guard added; custom domains still need owner selection and setup.
 
 ## IMP-05 — Static hosting requires a stable API origin
 - **Severity:** Medium
@@ -34,7 +34,7 @@
 - **Severity:** High
 - **Finding:** Row-level security uses the transaction-local `app.user_id` setting to identify the authenticated user. Connection pools can leak session state if settings persist across requests.
 - **Fix:** Set identity transaction-locally after server-side authentication; use a non-owner API role without BYPASSRLS and a separate migration owner. Run every user-scoped query in that transaction.
-- **Status:** Design documented; API adapter and pool-isolation behavior remain to be implemented and tested.
+- **Status:** Implemented for profile routes; expand pool-isolation tests and apply the same helper to future endpoints.
 
 ## IMP-07 — RLS behavior needs adversarial integration tests
 - **Severity:** High
@@ -46,10 +46,16 @@
 - **Severity:** High
 - **Finding:** RLS policies authorize rows, not individual columns. A row-level UPDATE policy alone does not prevent an API handler from accepting changes to sensitive fields such as profile role, ownership references, proposal status, or contract/payment state.
 - **Fix:** Use explicit server-side input schemas and allowlisted update columns; keep lifecycle transitions and privileged fields in dedicated service-controlled operations. Add negative tests for attempted field tampering.
-- **Status:** Open; required in the relevant API tasks.
+- **Status:** Implemented for profile create/update routes; extend to every new resource endpoint.
 
 ## IMP-09 — Custom PostgreSQL settings are not privilege credentials
 - **Severity:** High
 - **Finding:** Any database role can set arbitrary two-part custom GUCs. Treating `app.is_admin` or `app.is_service` as trusted authorization flags would let a compromised runtime query spoof privileged context.
 - **Fix:** Admin membership must come from a protected database allowlist; trusted service writes must require a distinct effective PostgreSQL role. Only the authenticated user identity remains a transaction-local application context value.
 - **Status:** Addressed by migration `0002_harden_trusted_context.sql` and PR #4; keep separate role credentials and test deployment grants before hosted use.
+
+## IMP-10 — Email verification and recovery flows are not configured
+- **Severity:** High
+- **Finding:** Better Auth email/password sign-up currently does not require email verification; no email delivery provider, resend flow, or password-reset flow is configured.
+- **Fix:** Select an email provider, implement verification and password-reset delivery, require verified email before public marketplace access, and test token expiry/replay behavior.
+- **Status:** Open; public production registration must remain disabled.

@@ -1,15 +1,25 @@
 -- Behavioral RLS smoke tests. Run only against disposable PostgreSQL.
--- The CI postgres superuser creates test roles/fixtures, then exercises policies
--- as non-owner roles. Roles are disposable with the CI database.
-CREATE ROLE freelance_app_runtime NOLOGIN;
-CREATE ROLE freelance_service NOLOGIN;
-
+-- The CI role setup script creates restricted non-owner roles and least-privilege grants.
 BEGIN;
 
-GRANT USAGE ON SCHEMA public TO freelance_app_runtime, freelance_service;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO freelance_app_runtime;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO freelance_service;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO freelance_app_runtime, freelance_service;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = 'freelance_app_runtime' AND (rolsuper OR rolbypassrls)
+  ) THEN
+    RAISE EXCEPTION 'runtime role must be non-superuser and must not bypass RLS';
+  END IF;
+  IF pg_has_role('freelance_app_runtime', 'freelance_service', 'MEMBER') THEN
+    RAISE EXCEPTION 'runtime role must not be a member of the service role';
+  END IF;
+END
+$$;
+
+INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES
+  ('20000000-0000-4000-8000-000000000001', 'Test client', 'client@example.test', false),
+  ('20000000-0000-4000-8000-000000000002', 'Private freelancer', 'freelancer@example.test', false),
+  ('20000000-0000-4000-8000-000000000003', 'Test admin', 'admin@example.test', true);
 
 INSERT INTO profiles (id, user_id, kind, visibility, display_name) VALUES
   ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'client', 'public', 'Test client'),
@@ -49,9 +59,24 @@ BEGIN
   END IF;
 
   BEGIN
+    PERFORM count(*) FROM app_admin_users;
+    RAISE EXCEPTION 'runtime role read the private admin allowlist directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
     INSERT INTO profiles (user_id, kind, display_name)
     VALUES ('20000000-0000-4000-8000-000000000002', 'client', 'Impersonated');
     RAISE EXCEPTION 'runtime role inserted a profile for another user';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO audit_events (actor_user_id, action, entity_type)
+    VALUES ('20000000-0000-4000-8000-000000000001', 'test', 'profile');
+    RAISE EXCEPTION 'runtime role wrote a service-only audit event';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
@@ -67,6 +92,8 @@ BEGIN
   END IF;
 END
 $$;
+INSERT INTO audit_events (actor_user_id, action, entity_type)
+VALUES ('20000000-0000-4000-8000-000000000001', 'test', 'profile');
 
 RESET ROLE;
 SET LOCAL ROLE freelance_app_runtime;
