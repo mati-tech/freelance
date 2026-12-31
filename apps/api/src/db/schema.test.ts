@@ -5,6 +5,10 @@ const migration = readFileSync(
   new URL("./migrations/0001_initial_schema.sql", import.meta.url),
   "utf8",
 );
+const authMigration = readFileSync(
+  new URL("./migrations/0003_better_auth.sql", import.meta.url),
+  "utf8",
+);
 
 describe("initial database migration", () => {
   it("creates the marketplace domains and financial ledger tables", () => {
@@ -13,11 +17,11 @@ describe("initial database migration", () => {
       "contracts", "payment_intents", "chain_transactions", "fee_ledger",
       "reviews", "audit_events",
     ]) {
-      expect(migration).toMatch(new RegExp(`CREATE TABLE ${table} \\(`, "i"));
+      expect(migration).toMatch(new RegExp(`CREATE TABLE ${table} \\\\(`, "i"));
     }
   });
 
-  it("enables row-level security on every application table", () => {
+  it("enables row-level security on every marketplace table", () => {
     for (const table of [
       "profiles", "skills", "profile_skills", "jobs", "proposals",
       "contracts", "payment_intents", "chain_transactions", "fee_ledger",
@@ -45,5 +49,15 @@ describe("initial database migration", () => {
     expect(migration).toContain("app_current_profile_kind()");
     expect(migration).toContain("app_current_profile_kind() IN ('client', 'both')");
     expect(migration).toContain("app_current_profile_kind() IN ('freelancer', 'both')");
+  });
+
+  it("creates UUID-backed Better Auth tables and links profiles to auth users", () => {
+    for (const table of ['"user"', '"session"', '"account"', '"verification"']) {
+      expect(authMigration).toContain(`CREATE TABLE ${table}`);
+    }
+    expect(authMigration).toContain('"id" uuid PRIMARY KEY');
+    expect(authMigration).toContain('REFERENCES "user" ("id") ON DELETE CASCADE');
+    expect(authMigration).toContain('REFERENCES "user" ("id") ON DELETE CASCADE');
+    expect(authMigration).toContain('ADD CONSTRAINT profiles_user_id_fkey');
   });
 });
