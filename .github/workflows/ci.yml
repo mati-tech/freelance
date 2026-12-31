@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: Repository foundation checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required project documents
+        run: |
+          test -s AGENT.md
+          test -s README.md
+          test -s PROJECT_STATUS.md
+          test -s improvement.md
+          test -s .env.example
+      - name: Ensure no real environment file is tracked
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "A real .env file must not be tracked"
+            exit 1
+          fi
