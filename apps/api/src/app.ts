@@ -3,6 +3,8 @@ import { cors } from "hono/cors";
 import { Pool } from "pg";
 import { createAuth, parseTrustedOrigins, type AuthEnvironment } from "./auth.js";
 import { createProfileRoutes } from "./profiles.js";
+import { createJobRoutes } from "./jobs.js";
+import { createProposalRoutes } from "./proposals.js";
 
 export interface AppEnvironment extends AuthEnvironment {
   DATABASE_URL?: string;
@@ -84,8 +86,15 @@ export function createApp(
 
   if (appPool && auth) {
     app.route("/api/profiles", createProfileRoutes(appPool, auth));
+    app.route("/api/jobs", createJobRoutes(appPool, auth));
+    app.route("/api/proposals", createProposalRoutes(appPool, auth));
   } else {
+    app.all("/api/profiles", (context) => context.json({ error: "database_not_configured" }, 503));
     app.all("/api/profiles/*", (context) => context.json({ error: "database_not_configured" }, 503));
+    app.all("/api/jobs", (context) => context.json({ error: "database_not_configured" }, 503));
+    app.all("/api/jobs/*", (context) => context.json({ error: "database_not_configured" }, 503));
+    app.all("/api/proposals", (context) => context.json({ error: "database_not_configured" }, 503));
+    app.all("/api/proposals/*", (context) => context.json({ error: "database_not_configured" }, 503));
   }
 
   return Object.assign(app, {
