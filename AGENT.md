@@ -16,7 +16,7 @@ Owner / approval authority: mati-tech
 | Authentication / profiles | Complete and merged (PR #5); production launch gates remain | `apps/api/src/auth.ts`, `apps/api/src/profiles.ts` |
 | Jobs / proposals | Complete and merged (PR #6) | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts` |
 | Contracts and reputation | Complete and merged (PR #8) | `apps/api/src/contracts.ts`, migration `0005` |
-| TRON payment verification | In progress on `feat/T-07-tron-testnet-verifier`; verifier library only | `apps/api/src/tron.ts` |
+| TRON payment verification | Nile verifier foundation complete and merged (PR #9); payment-intent/ledger flow pending | `apps/api/src/tron.ts`, `docs/payments.md` |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
 ## Architecture
@@ -103,5 +103,5 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
 - **T-05 — Jobs and proposals:** Complete; PR #6 merged.
 - **T-06 — Contracts and reputation:** Complete; PR #8 merged.
-- **T-07 — TRON payment verification and fee ledger:** In progress; solidified Nile receipt verifier library and allowlist validation. Persisted verification, fee intent generation, and fee-ledger settlement remain.
+- **T-07 — TRON payment verification and fee ledger:** In progress; PR #9 merged with Nile solidified receipt verifier and allowlist validation. Persisted verification, fee intent generation, fee-ledger settlement, and fiat/crypto conversion policy remain.
 - **T-08 — Admin, moderation, launch readiness:** Future; role-protected audited operations and readiness review.
