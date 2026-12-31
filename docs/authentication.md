@@ -20,14 +20,22 @@
 Unauthenticated profile requests return 401. A signed-in user without a profile receives 404 from the profile read route and can create one with POST.
 
 ## Environment
-See `.env.example`.
+See `.env.example`, `apps/api/.env.example`, and `apps/web/.env.example`.
 - `DATABASE_URL`: normal application runtime role; non-owner, no `BYPASSRLS`, and no membership in the trusted service role.
 - `AUTH_DATABASE_URL`: Better Auth role with DML access only to `"user"`, `"session"`, `"account"`, and `"verification"`. In local development it may point to the same disposable database connection. Production requires a separate credential/role.
+- `DATABASE_URL` and `AUTH_DATABASE_URL` must be non-owner, non-superuser roles in production. Apply migrations with a separate migration owner. Grant the auth role access only to the four Better Auth tables; grant the app runtime role only the marketplace tables it needs. Never grant the normal runtime role membership in `freelance_service`.
 - `BETTER_AUTH_SECRET`: backend-only secret of at least 32 characters. Never put it in a `NEXT_PUBLIC_*` variable or commit it.
 - `BETTER_AUTH_URL`: API origin, e.g. `http://localhost:4000`.
 - `FRONTEND_ORIGINS`: exact comma-separated frontend origins accepted by both CORS and Better Auth.
 - `PUBLIC_SITE_DOMAIN`: required in production. The API and frontend must use HTTPS origins on this same custom site domain.
 - `NEXT_PUBLIC_API_BASE_URL`: public API origin compiled into the static frontend at build time.
+
+## Local setup
+1. Start a disposable PostgreSQL 17 database.
+2. Apply migrations `0001_initial_schema.sql`, `0002_harden_trusted_context.sql`, and `0003_better_auth.sql` using a migration-owner connection.
+3. Copy `apps/api/.env.example` to `apps/api/.env`, set a random `BETTER_AUTH_SECRET` of at least 32 characters, and set `DATABASE_URL` to the local database.
+4. Copy `apps/web/.env.example` to `apps/web/.env.local`.
+5. Run `npm run dev:api` and `npm run dev` from the repository root.
 
 ## Cookie and domain requirements
 Local development uses `http://localhost:3000` for the frontend and `http://localhost:4000` for the API. Browser requests include credentials.
