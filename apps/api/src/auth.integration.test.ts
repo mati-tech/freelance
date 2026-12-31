@@ -212,7 +212,7 @@ describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integra
       headers: clientHeaders,
       body: JSON.stringify({ proposalId }),
     });
-    expect(contractCreated.status).toBe(201);
+    expect(contractCreated.status, await contractCreated.clone().text()).toBe(201);
     const createdContract = await contractCreated.json() as { contract: { id: string; status: string } };
     const contractId = createdContract.contract.id;
     expect(createdContract.contract.status).toBe("pending");
