@@ -8,9 +8,9 @@
 
 ## IMP-02 — Fee policy needs explicit acceptance semantics
 - **Severity:** Medium
-- **Finding:** The 3% fee per side is the agreed initial direction, but fee base, currency conversion, rounding, payer flow, and whether fees are paid separately or deducted from proceeds are not finalized.
-- **Fix:** Present each party with an itemized quote showing contract amount, fee rate, fee amount, asset, and payment timing; record explicit acceptance before contract activation.
-- **Status:** Open; must be resolved before T-07.
+- **Finding:** Fiat-denominated contracts with stablecoin fee conversion at quote time are selected. Fee base, exchange-rate source, rounding, quote expiry, payment timing, and payer flow remain open.
+- **Fix:** Present each party with an itemized quote showing fiat contract amount, 3% fee, fiat fee amount, stablecoin, rate, token amount, and expiry; require explicit acceptance before payment is treated as due.
+- **Status:** Partially resolved; conversion model selected, operational quote policy remains open.
 
 ## IMP-03 — TRON token allowlist is undecided
 - **Severity:** Medium
