@@ -52,6 +52,18 @@ describe("API", () => {
     })).toThrow("AUTH_DATABASE_URL must use a separate restricted auth-role connection");
   });
 
+  it("keeps production auth disabled until email verification and recovery delivery exist", () => {
+    expect(() => createApp({
+      DATABASE_URL: "postgresql://runtime:secret@localhost/app",
+      AUTH_DATABASE_URL: "postgresql://auth:secret@localhost/app",
+      BETTER_AUTH_SECRET: "a".repeat(32),
+      BETTER_AUTH_URL: "https://api.freelance.example",
+      FRONTEND_ORIGINS: "https://app.freelance.example",
+      PUBLIC_SITE_DOMAIN: "freelance.example",
+      NODE_ENV: "production",
+    })).toThrow("Production authentication is disabled until email verification and recovery delivery are implemented");
+  });
+
   it("rejects production auth on GitHub Pages and Render default hostnames", () => {
     expect(() => createApp({
       DATABASE_URL: "postgresql://runtime:secret@localhost/app",
