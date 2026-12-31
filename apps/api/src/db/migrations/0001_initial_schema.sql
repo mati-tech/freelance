@@ -252,10 +252,12 @@ CREATE POLICY proposals_insert_freelancer ON proposals FOR INSERT
       AND j.client_profile_id <> freelancer_profile_id)
   );
 CREATE POLICY proposals_update_parties ON proposals FOR UPDATE
-  USING (freelancer_profile_id = app_current_profile_id()
+  USING ((freelancer_profile_id = app_current_profile_id()
+      AND app_current_profile_kind() IN ('freelancer', 'both'))
     OR EXISTS (SELECT 1 FROM jobs j WHERE j.id = job_id AND j.client_profile_id = app_current_profile_id())
     OR app_is_admin())
-  WITH CHECK (freelancer_profile_id = app_current_profile_id()
+  WITH CHECK ((freelancer_profile_id = app_current_profile_id()
+      AND app_current_profile_kind() IN ('freelancer', 'both'))
     OR EXISTS (SELECT 1 FROM jobs j WHERE j.id = job_id AND j.client_profile_id = app_current_profile_id())
     OR app_is_admin());
 
