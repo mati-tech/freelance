@@ -47,6 +47,7 @@ export function createApp(
 ) {
   const allowedOrigins = parseTrustedOrigins(env);
   const app = new Hono();
+  const pools: Pool[] = [];
 
   app.use("*", cors({
     origin: allowedOrigins,
@@ -66,9 +67,13 @@ export function createApp(
   const appPool = env.DATABASE_URL
     ? new Pool({ connectionString: env.DATABASE_URL, max: 10 })
     : null;
+  if (appPool) pools.push(appPool);
+
   const authPool = appPool
     ? new Pool({ connectionString: env.AUTH_DATABASE_URL || env.DATABASE_URL, max: 5 })
     : null;
+  if (authPool) pools.push(authPool);
+
   const auth = authPool ? createAuth(authPool, env) : null;
 
   app.all("/api/auth/*", (context) => auth
@@ -81,5 +86,7 @@ export function createApp(
     app.all("/api/profiles/*", (context) => context.json({ error: "database_not_configured" }, 503));
   }
 
-  return app;
+  return Object.assign(app, {
+    close: async () => Promise.all(pools.map((pool) => pool.end())),
+  });
 }
