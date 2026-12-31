@@ -30,7 +30,7 @@ async function withUserTransaction<T>(
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => undefined);
     throw error;
   } finally {
     client.release();
@@ -133,7 +133,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
     }
     const hasRate = Object.hasOwn(body, "hourlyRateMinor");
     const hasCurrency = Object.hasOwn(body, "currency");
-    if (hasRate !== hasCurrency) {
+    if (hasRate !== hasCurrency || (body.hourlyRateMinor === null) !== (body.currency === null)) {
       return context.json({ error: "hourly_rate_and_currency_must_be_updated_together" }, 400);
     }
 
