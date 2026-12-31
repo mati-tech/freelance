@@ -2,16 +2,13 @@
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'freelance_app_runtime') THEN
-    CREATE ROLE freelance_app_runtime LOGIN PASSWORD 'runtime-test'
-      NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+    EXECUTE 'CREATE ROLE freelance_app_runtime LOGIN PASSWORD ''runtime-test'' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'freelance_auth') THEN
-    CREATE ROLE freelance_auth LOGIN PASSWORD 'auth-test'
-      NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+    EXECUTE 'CREATE ROLE freelance_auth LOGIN PASSWORD ''auth-test'' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'freelance_service') THEN
-    CREATE ROLE freelance_service NOLOGIN
-      NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+    EXECUTE 'CREATE ROLE freelance_service NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS';
   END IF;
 END
 $$;
@@ -21,4 +18,5 @@ GRANT SELECT, INSERT, UPDATE ON profiles TO freelance_app_runtime;
 GRANT REFERENCES ON "user" TO freelance_app_runtime;
 GRANT INSERT ON audit_events TO freelance_app_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "user", "session", "account", "verification" TO freelance_auth;
+GRANT REFERENCES ON "user" TO freelance_auth;
 GRANT SELECT, INSERT, UPDATE, DELETE ON contracts, payment_intents, chain_transactions, fee_ledger, audit_events TO freelance_service;
