@@ -10,14 +10,14 @@ const authMigration = readFileSync(
   "utf8",
 );
 
-describe("initial database migration", () => {
+describe("database migrations", () => {
   it("creates the marketplace domains and financial ledger tables", () => {
     for (const table of [
       "profiles", "skills", "profile_skills", "jobs", "proposals",
       "contracts", "payment_intents", "chain_transactions", "fee_ledger",
       "reviews", "audit_events",
     ]) {
-      expect(migration).toMatch(new RegExp(`CREATE TABLE ${table} \\\\(`, "i"));
+      expect(migration).toContain(`CREATE TABLE ${table} (`);
     }
   });
 
@@ -56,7 +56,6 @@ describe("initial database migration", () => {
       expect(authMigration).toContain(`CREATE TABLE ${table}`);
     }
     expect(authMigration).toContain('"id" uuid PRIMARY KEY');
-    expect(authMigration).toContain('REFERENCES "user" ("id") ON DELETE CASCADE');
     expect(authMigration).toContain('REFERENCES "user" ("id") ON DELETE CASCADE');
     expect(authMigration).toContain('ADD CONSTRAINT profiles_user_id_fkey');
   });
