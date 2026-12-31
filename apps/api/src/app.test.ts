@@ -33,9 +33,13 @@ describe("API", () => {
     const app = createApp({});
     const authResponse = await app.request("/api/auth/get-session");
     const profileResponse = await app.request("/api/profiles/me");
+    const jobsResponse = await app.request("/api/jobs");
+    const proposalsResponse = await app.request("/api/proposals/mine");
 
     expect(authResponse.status).toBe(503);
     expect(profileResponse.status).toBe(503);
+    expect(jobsResponse.status).toBe(503);
+    expect(proposalsResponse.status).toBe(503);
     await expect(authResponse.json()).resolves.toEqual({ error: "auth_not_configured" });
     await app.close();
   });
