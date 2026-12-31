@@ -92,6 +92,17 @@ export default function MyJobsPage() {
     }
   }
 
+  async function createContract(proposalId: string) {
+    setBusyId(proposalId); setError(""); setNotice("");
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/contracts/from-proposal/${proposalId}`, { method: "POST", credentials: "include" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error === "contract_already_exists" ? "A contract already exists for this proposal." : result?.error ?? "Could not create contract.");
+      setNotice("Contract created. Open My contracts to follow acceptance and completion.");
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not create contract."); }
+    finally { setBusyId(""); }
+  }
+
   async function updateJob(jobId: string, status: "published" | "paused" | "cancelled") {
     setBusyId(jobId);
     setError("");
@@ -118,7 +129,7 @@ export default function MyJobsPage() {
     <main className="marketplace-page">
       <header className="profile-header">
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
-        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/post-job/">Post a job</Link><Link href="/profile/">Profile</Link></nav>
+        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/post-job/">Post a job</Link><Link href="/my-contracts/">My contracts</Link><Link href="/profile/">Profile</Link></nav>
       </header>
       <section className="market-content">
         <p className="eyebrow">Your hiring workspace</p>
@@ -141,10 +152,11 @@ export default function MyJobsPage() {
               {job.proposals.length > 0 && <div className="job-proposals">{job.proposals.map((proposal) => <div className="job-proposal" key={proposal.id}>
                 <div className="job-proposal-main"><div className="proposal-card-top"><strong>{proposal.freelancer_name ?? "Freelancer"}</strong><span className={`proposal-status status-${proposal.status}`}>{proposal.status}</span></div>
                   <p>{proposal.cover_letter}</p><b>{(Number(proposal.proposed_amount_minor) / 100).toLocaleString(undefined, { style: "currency", currency: proposal.currency.trim() })}</b></div>
-                {["submitted", "shortlisted"].includes(proposal.status) && <div className="proposal-actions">
+                {["submitted", "shortlisted", "accepted"].includes(proposal.status) && <div className="proposal-actions">
+                  {proposal.status === "accepted" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => createContract(proposal.id)}>Create contract</button>}
                   {proposal.status === "submitted" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "shortlisted")}>Shortlist</button>}
-                  {job.status === "published" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "accepted")}>Accept</button>}
-                  <button className="text-button text-danger" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "rejected")}>Decline</button>
+                  {["submitted", "shortlisted"].includes(proposal.status) && job.status === "published" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "accepted")}>Accept</button>}
+                  {["submitted", "shortlisted"].includes(proposal.status) && <button className="text-button text-danger" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "rejected")}>Decline</button>}
                 </div>}
               </div>)}</div>}
             </article>)}</div>}
