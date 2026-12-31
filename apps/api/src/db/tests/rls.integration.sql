@@ -218,7 +218,7 @@ SET status = 'accepted', updated_at = now()
 WHERE job_id = '30000000-0000-4000-8000-000000000001'
   AND freelancer_profile_id = '10000000-0000-4000-8000-000000000002';
 
-DO $
+DO $$
 DECLARE
   current_job_status text;
   current_proposal_status text;
