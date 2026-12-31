@@ -70,9 +70,23 @@ export function createReportRoutes(pool: Pool, auth: Auth): Hono {
       const reports = await client.query(
         `SELECT r.id, r.reporter_profile_id, reporter.display_name AS reporter_name,
                 r.target_type, r.target_id, r.reason, r.details, r.status, r.moderator_note,
-                r.reviewed_by_profile_id, r.created_at, r.updated_at
+                r.reviewed_by_profile_id, r.created_at, r.updated_at,
+                CASE r.target_type
+                  WHEN 'profile' THEN reported_profile.display_name
+                  WHEN 'job' THEN reported_job.title
+                  WHEN 'review' THEN 'Review of ' || COALESCE(reviewee.display_name, 'marketplace member')
+                END AS target_summary,
+                CASE r.target_type
+                  WHEN 'profile' THEN reported_profile.headline
+                  WHEN 'job' THEN left(reported_job.description, 240)
+                  WHEN 'review' THEN concat(reported_review.rating, ' stars — ', COALESCE(reported_review.comment, ''))
+                END AS target_context
          FROM content_reports r
          JOIN profiles reporter ON reporter.id = r.reporter_profile_id
+         LEFT JOIN profiles reported_profile ON r.target_type = 'profile' AND reported_profile.id = r.target_id
+         LEFT JOIN jobs reported_job ON r.target_type = 'job' AND reported_job.id = r.target_id
+         LEFT JOIN reviews reported_review ON r.target_type = 'review' AND reported_review.id = r.target_id
+         LEFT JOIN profiles reviewee ON reviewee.id = reported_review.reviewee_profile_id
          WHERE ($1::text = '' OR r.status::text = $1)
          ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,
                   r.created_at ASC

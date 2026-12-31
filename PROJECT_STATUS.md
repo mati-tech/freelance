@@ -11,6 +11,8 @@
 - TRON payment integration remains testnet-only and incomplete; live payments disabled.
 
 ## Completed and merged
+- **T-09 — Public professional profile pages:** PR #15 merged. Public directory, individual profiles, and public reviews are complete.
+- **T-10 — Content reporting and moderation:** PR #16 merged. Authenticated reports, reporter-only visibility, allowlist-protected moderation endpoints, audit events, and profile reporting are implemented.
 - **T-01 — Project foundation:** merged.
 - **T-02 — Static frontend and Render API:** PR #2 merged.
 - **T-03 — Neon schema and initial RLS migration:** PR #3 merged.
@@ -24,8 +26,7 @@
 - **T-07 — TRON verifier:** PR #9 merged. Nile-only solidified receipt verification validates successful TRC-20 transfers against an explicit allowlist, destination, and exact atomic amount.
 
 ## In progress
-- **T-10 — Content reporting and moderation:** implementing authenticated reports, reporter-only visibility, an admin-only moderation queue, and audit events on `feat/T-10-user-reports-moderation`.
-- **T-09 — Public professional profile pages:** PR #15 merged. Public directory, individual profiles, and public reviews are complete.
+- **T-11 — Admin moderation dashboard:** building a private report queue UI for allowlisted moderators on `feat/T-11-admin-moderation-dashboard`.
 
 ## Next
 - Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
