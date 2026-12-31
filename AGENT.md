@@ -14,8 +14,8 @@ Owner / approval authority: mati-tech
 | Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
 | RLS trusted-context hardening and behavioral tests | Complete and merged (PR #4) | Migration `0002`, `apps/api/src/db/tests` |
 | Authentication / profiles | Complete and merged (PR #5); production launch gates remain | `apps/api/src/auth.ts`, `apps/api/src/profiles.ts` |
-| Jobs / proposals | Complete and merged (PR #6); production infrastructure remains unconfigured | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts`, `docs/jobs-and-proposals.md` |
-| Contracts and reputation | Next task | T-06 |
+| Jobs / proposals | Complete and merged (PR #6) | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts` |
+| Contracts and reputation | In progress on `feat/T-06-contracts-reviews` | `apps/api/src/contracts.ts`, migration `0005` |
 | Crypto payment verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
@@ -34,11 +34,20 @@ Owner / approval authority: mati-tech
 - Fee base, rounding, fee-payment flow, supported assets, and confirmation thresholds remain to be explicitly specified before implementation.
 - Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
 
+## Contract lifecycle
+- Only the client can create a contract from their accepted proposal; agreed amount and currency are copied from the accepted proposal and immutable.
+- Contract starts pending; only the selected freelancer can accept it and activate work.
+- Client may cancel a pending contract before work starts.
+- Each party confirms completion independently; the contract becomes completed only after both confirmations.
+- Each party may publish one 1–5 star review of the counterparty after completion.
+- Contract actions are implemented through fixed-search-path SECURITY DEFINER functions with execution restricted to the runtime role; ordinary runtime DML on contracts is not granted.
+- Disputes, refunds, and payment release are not part of this milestone.
+
 ## Payment safety
 - Never store private keys or seed phrases; never trust client-submitted transaction hashes without independent server verification.
 - No custody, escrow, automatic release, refunds, or dispute adjudication without separate design, legal review, and explicit approval.
 - Payment functionality stays inert or testnet-only until explicit owner approval.
-- The current schema is a data model only; it does not implement a chain verifier or enable live payments.
+- Contract completion is a marketplace workflow only; it does not move funds or create a payment entitlement.
 
 ## Deployment topology
 Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postgres.
@@ -50,7 +59,7 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 
 ## Setup and checks
 - Copy `apps/api/.env.example` to `apps/api/.env`; copy `apps/web/.env.example` to `apps/web/.env.local`.
-- Apply migrations `0001` through `0004` to a disposable local database.
+- Apply migrations `0001` through `0005` to a disposable local database.
 - `npm install`; `npm run dev`; `npm run dev:api`
 - `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`
 - `docker build -t freelance-api .`
@@ -62,8 +71,9 @@ Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postg
 - Never trust `app.is_admin` or `app.is_service` custom settings. Admin membership comes from the protected `app_admin_users` table; service writes require effective PostgreSQL role `freelance_service`.
 - The runtime role must not own tables, have `BYPASSRLS`, or be a member of the service role.
 - Runtime grants are column-limited: profile kind/owner, job owner, proposal owner/content, and proposal status on insert are not client-controlled; only approved update columns are granted.
-- Database triggers enforce job/proposal state transitions. Proposal acceptance atomically rejects other open proposals and marks the job filled.
-- Job mutation routes acquire a transaction-scoped advisory lock per job before changing job/proposal state, serializing application-level submission, cancellation, and acceptance operations.
+- Database triggers enforce job/proposal/contract state transitions. Proposal acceptance atomically rejects other open proposals and marks the job filled.
+- Job mutation routes acquire a transaction-scoped advisory lock per job before changing job/proposal state.
+- Contract lifecycle functions are SECURITY DEFINER, fixed-search-path, party-authorized, and explicitly executable only by the runtime role. Runtime role has SELECT on contracts and SELECT/INSERT on reviews, but no direct contract INSERT/UPDATE.
 - Private profiles are visible to the other party only after a proposal or contract relationship exists.
 - Set user identity transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
 - RLS is defense in depth, not a substitute for API authorization, input validation, or explicit field-level update allowlists.
@@ -89,7 +99,7 @@ Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and la
 - **T-03 — Neon schema and access control:** Complete; PR #3 merged.
 - **T-03a — Trusted database context hardening:** Complete; PR #4 merged.
 - **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
-- **T-05 — Jobs and proposals:** Complete; PR #6 merged. Job search, client job management, freelancer proposals, proposal withdrawal, and client decisions are implemented.
-- **T-06 — Contracts and reputation:** Next; create validated contracts from accepted proposals, implement completion confirmation and reviews.
+- **T-05 — Jobs and proposals:** Complete; PR #6 merged.
+- **T-06 — Contracts and reputation:** In progress; validated contract creation, freelancer acceptance, mutual completion, and one public review per party.
 - **T-07 — TRON payment verification and fee ledger:** testnet-first, allowlisted token checks, idempotency, 3% fee entries for both parties.
 - **T-08 — Admin, moderation, launch readiness:** role-protected audited operations and readiness review.

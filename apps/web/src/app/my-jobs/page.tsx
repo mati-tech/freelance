@@ -11,6 +11,7 @@ type Proposal = {
   currency: string;
   status: string;
   freelancer_name: string | null;
+  contract_id: string | null;
 };
 
 type Job = {
@@ -70,6 +71,31 @@ export default function MyJobsPage() {
     void loadJobs();
   }, [loadJobs]);
 
+  async function createContract(proposalId: string) {
+    setBusyId(proposalId);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/contracts`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proposalId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error === "contract_already_exists_for_job" ? "A contract already exists for this job." : "Could not create the contract.");
+      setJobs((current) => current.map((job) => ({
+        ...job,
+        proposals: job.proposals.map((proposal) => proposal.id === proposalId ? { ...proposal, contract_id: result.contract.id } : proposal),
+      })));
+      setNotice("Contract created. The freelancer can now accept it.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not create the contract.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   async function updateProposal(proposalId: string, status: "shortlisted" | "accepted" | "rejected") {
     setBusyId(proposalId);
     setError("");
@@ -118,7 +144,7 @@ export default function MyJobsPage() {
     <main className="marketplace-page">
       <header className="profile-header">
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
-        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/post-job/">Post a job</Link><Link href="/profile/">Profile</Link></nav>
+        <nav className="market-nav"><Link href="/jobs/">Find work</Link><Link href="/post-job/">Post a job</Link><Link href="/my-proposals/">My proposals</Link><Link href="/my-contracts/">My contracts</Link><Link href="/profile/">Profile</Link></nav>
       </header>
       <section className="market-content">
         <p className="eyebrow">Your hiring workspace</p>
@@ -141,6 +167,9 @@ export default function MyJobsPage() {
               {job.proposals.length > 0 && <div className="job-proposals">{job.proposals.map((proposal) => <div className="job-proposal" key={proposal.id}>
                 <div className="job-proposal-main"><div className="proposal-card-top"><strong>{proposal.freelancer_name ?? "Freelancer"}</strong><span className={`proposal-status status-${proposal.status}`}>{proposal.status}</span></div>
                   <p>{proposal.cover_letter}</p><b>{(Number(proposal.proposed_amount_minor) / 100).toLocaleString(undefined, { style: "currency", currency: proposal.currency.trim() })}</b></div>
+                {proposal.status === "accepted" && (proposal.contract_id
+                  ? <Link className="text-button" href="/my-contracts/">Open contract →</Link>
+                  : <button className="text-button" disabled={busyId === proposal.id} onClick={() => createContract(proposal.id)}>Create contract →</button>)}
                 {["submitted", "shortlisted"].includes(proposal.status) && <div className="proposal-actions">
                   {proposal.status === "submitted" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "shortlisted")}>Shortlist</button>}
                   {job.status === "published" && <button className="text-button" disabled={busyId === proposal.id} onClick={() => updateProposal(proposal.id, "accepted")}>Accept</button>}

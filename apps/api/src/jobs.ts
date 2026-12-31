@@ -97,9 +97,10 @@ export function createJobRoutes(pool: Pool, auth: Auth) {
       const proposals = await client.query(
         `SELECT p.id, p.job_id, p.freelancer_profile_id, p.cover_letter,
                 p.proposed_amount_minor, p.currency, p.status, p.created_at,
-                fp.display_name AS freelancer_name
+                fp.display_name AS freelancer_name, c.id AS contract_id
          FROM proposals p
          LEFT JOIN profiles fp ON fp.id = p.freelancer_profile_id
+         LEFT JOIN contracts c ON c.proposal_id = p.id
          WHERE p.job_id = $1
          ORDER BY p.created_at DESC
          LIMIT 100`,

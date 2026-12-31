@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { getAuthenticatedUserId, isRecord, withUserTransaction, type Auth } from "./request-context.js";
+import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
 const profileColumns = `
   id, kind, visibility, display_name, headline, bio, country_code,
@@ -13,6 +13,22 @@ function validNullableText(value: unknown, maxLength: number): value is string |
 
 export function createProfileRoutes(pool: Pool, auth: Auth) {
   const routes = new Hono();
+
+  routes.get("/:id/reviews", async (context) => {
+    const profileId = context.req.param("id");
+    if (!isUuid(profileId)) return context.json({ error: "invalid_profile_id" }, 400);
+    const result = await pool.query(
+      `SELECT r.id, r.contract_id, r.rating, r.comment, r.created_at,
+              reviewer.display_name AS reviewer_name
+       FROM reviews r
+       LEFT JOIN profiles reviewer ON reviewer.id = r.reviewer_profile_id
+       WHERE r.reviewee_profile_id = $1
+       ORDER BY r.created_at DESC
+       LIMIT 50`,
+      [profileId],
+    );
+    return context.json({ reviews: result.rows });
+  });
 
   routes.get("/me", async (context) => {
     const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
