@@ -62,7 +62,7 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
         );
         if (!proposal.rows[0]) return { error: "proposal_not_found" as const };
         const created = await client.query(
-          "SELECT (app_create_contract_from_accepted_proposal($1)).*",
+          "SELECT created.* FROM app_create_contract_from_accepted_proposal($1) AS created",
           [proposalId],
         );
         return { contract: created.rows[0] as Contract };
@@ -142,7 +142,7 @@ export function createContractRoutes(pool: Pool, auth: Auth): Hono {
         const visible = await client.query("SELECT id FROM contracts WHERE id = $1", [contractId]);
         if (!visible.rows[0]) return { error: "contract_not_found" as const };
         const updated = await client.query(
-          `SELECT (${functionName}($1)).*`,
+          `SELECT updated.* FROM ${functionName}($1) AS updated`,
           [contractId],
         );
         return { contract: updated.rows[0] as Contract };
