@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+type Review = { id: string; rating: number; comment: string | null; created_at: string; reviewer_name: string | null };
+
 type Profile = {
   id: string;
   kind: "client" | "freelancer" | "both";
@@ -24,6 +26,7 @@ const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL
 export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [needsProfile, setNeedsProfile] = useState(false);
   const [kind, setKind] = useState<Profile["kind"]>("freelancer");
   const [displayName, setDisplayName] = useState("");
@@ -56,7 +59,15 @@ export default function ProfilePage() {
         }
         const result = await response.json();
         if (!response.ok) throw new Error(result?.error ?? "Could not load profile");
-        if (active) setProfile(result.profile as Profile);
+        if (active) {
+          const loadedProfile = result.profile as Profile;
+          setProfile(loadedProfile);
+          const reviewsResponse = await fetch(`${apiBaseUrl}/api/profiles/${loadedProfile.id}/reviews`);
+          if (reviewsResponse.ok) {
+            const reviewsResult = await reviewsResponse.json();
+            setReviews(reviewsResult.reviews as Review[]);
+          }
+        }
       } catch (caught) {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load profile");
       } finally {
@@ -200,6 +211,20 @@ export default function ProfilePage() {
             </label>
             <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes →"}</button>
           </form>
+        )}
+        {profile && (
+          <section className="profile-reviews">
+            <div className="profile-reviews-heading">
+              <div><p className="eyebrow">Your reputation</p><h2>Client and freelancer reviews</h2></div>
+              <strong>{reviews.length ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1) : "—"} <span>({reviews.length})</span></strong>
+            </div>
+            {reviews.length === 0 ? <p className="empty-state">Completed contracts will unlock public reviews here.</p>
+              : <div className="profile-review-list">{reviews.map((review) => <article className="profile-review" key={review.id}>
+                  <div className="profile-review-top"><strong>{review.reviewer_name ?? "Freelance member"}</strong><span>{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</span></div>
+                  {review.comment && <p>{review.comment}</p>}
+                  <small>{new Date(review.created_at).toLocaleDateString()}</small>
+                </article>)}</div>}
+          </section>
         )}
       </section>
     </main>
