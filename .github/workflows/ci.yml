@@ -34,10 +34,13 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
-      - name: Apply database migration to ephemeral PostgreSQL
+      - name: Apply database migrations to ephemeral PostgreSQL
         run: |
           psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0001_initial_schema.sql
-          test "$(psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity")" = "11"
+          psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0002_harden_trusted_context.sql
+          test "$(psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity")" = "12"
+      - name: Verify row-level security behavior as restricted roles
+        run: psql "postgresql://postgres:postgres@localhost:5432/freelance_test" -v ON_ERROR_STOP=1 -f apps/api/src/db/tests/rls.integration.sql
       - name: Test
         run: npm test
       - name: Build
