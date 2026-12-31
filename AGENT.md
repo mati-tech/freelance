@@ -1,7 +1,7 @@
 # AGENT.md
 
 ## Mission
-Build a free-to-join freelance marketplace. Registration, profiles, browsing, job posting, applying, and hiring are free. The initial service fee is 3% per side on successfully completed contracts. Initial payment network is TRON with multiple approved TRC-20 assets. The MVP must not custody customer funds or claim escrow functionality.
+Build a free-to-join freelance marketplace. Registration, profiles, browsing, job posting, applying, and hiring are free. Initial service fee: 3% per side on successfully completed contracts. Initial payment network: TRON with multiple approved TRC-20 assets. The MVP must not custody customer funds or claim escrow functionality.
 
 Repository: https://github.com/mati-tech/freelance  
 Owner / approval authority: mati-tech
@@ -9,87 +9,62 @@ Owner / approval authority: mati-tech
 ## Current state
 | Area | Status | Key files |
 |---|---|---|
-| Repository foundation | Complete and merged | Coordination docs, CI |
-| Static frontend and Render API scaffold | Complete and merged (PR #2) | `apps/web`, `apps/api` |
-| Neon schema and initial RLS migration | Complete and merged (PR #3) | `apps/api/src/db`, `docs/database.md` |
-| RLS trusted-context hardening and behavioral tests | Complete and merged (PR #4) | Migration `0002`, `apps/api/src/db/tests` |
-| Authentication / profiles | Complete and merged (PR #5); production launch gates remain | `apps/api/src/auth.ts`, `apps/api/src/profiles.ts` |
-| Jobs / proposals | Complete and merged (PR #6); production infrastructure remains unconfigured | `apps/api/src/jobs.ts`, `apps/api/src/proposals.ts`, `docs/jobs-and-proposals.md` |
-| Contracts and reputation | Next task | T-06 |
-| Crypto payment verification | Not started; live payments disabled | T-07 |
+| Foundation, static frontend/API, schema/RLS | Complete and merged (T-01–T-03a) | `apps/web`, `apps/api/src/db` |
+| Authentication and profiles | Complete; production gates remain (T-04 / PR #5) | `apps/api/src/auth.ts`, `profiles.ts` |
+| Jobs and proposals | Complete and merged (T-05 / PR #6) | `jobs.ts`, `proposals.ts`, `docs/jobs-and-proposals.md` |
+| Contracts and reputation | T-06 in progress; CI/review pending | `contracts.ts`, migration `0005` |
+| TRON fee verification | Not started; live payments disabled | T-07 |
 | Deployment | Not configured or approved | GitHub Pages / Render |
 
 ## Architecture
-- Frontend: Next.js + TypeScript static export to GitHub Pages; no browser secrets.
-- Backend: Hono + Node.js TypeScript API on Render; owns authentication, authorization, validation, and business logic.
-- Database: Neon Postgres, API-only pooled connection; versioned SQL migrations in `apps/api/src/db/migrations`.
-- Authentication: Better Auth email/password on the API. Production requires separate auth/runtime database roles, custom same-site HTTPS domains, and an email verification/recovery provider.
-- Tests: Vitest plus disposable PostgreSQL/RLS and auth integration tests; Playwright later.
-- CI: GitHub Actions for lint, typecheck, tests, build, and disposable PostgreSQL migration/security validation. Docker for API.
+- Frontend: Next.js + TypeScript static export to GitHub Pages.
+- Backend: Hono + Node.js TypeScript API on Render.
+- Database: PostgreSQL/Neon, API-only pooled access, versioned SQL migrations.
+- Auth: Better Auth on API; separate restricted auth/runtime roles in production.
+- CI: GitHub Actions, Vitest, disposable PostgreSQL/RLS, static build/export.
 - Payments: TRON testnet-first, server-verified, explicit TRC-20 allowlist.
 
-## Product and fee policy
-- Account creation, profiles, browsing, job posting, applying, and hiring are free.
-- Initial service fee: 3% for the client and 3% for the freelancer on a successfully completed contract.
-- Fee base, rounding, fee-payment flow, supported assets, and confirmation thresholds remain to be explicitly specified before implementation.
-- Show each party an itemized fee quote and obtain explicit acceptance before contract activation.
+## Product rules
+- Registration, profiles, browsing, job posting, applying, and hiring are free.
+- 3% service fee for client and 3% for freelancer on a successfully completed contract; exact fee basis/rounding/payment flow still needs finalization before T-07.
+- Contract starts only after freelancer accepts the client's contract offer.
+- Contract is completed only after both parties confirm completion.
+- Each party may review the other once after completion.
 
-## Payment safety
-- Never store private keys or seed phrases; never trust client-submitted transaction hashes without independent server verification.
+## Security and payment rules
+- Never store private keys/seed phrases or trust client-supplied transaction hashes.
+- Contract/review writes go through narrow SECURITY DEFINER functions with fixed search paths and transaction-local authenticated identity; never accept party IDs from the browser.
 - No custody, escrow, automatic release, refunds, or dispute adjudication without separate design, legal review, and explicit approval.
-- Payment functionality stays inert or testnet-only until explicit owner approval.
-- The current schema is a data model only; it does not implement a chain verifier or enable live payments.
+- Live payments remain disabled/testnet-only until explicit owner approval.
+- No production resources, deployments, DNS/secrets, paid APIs, or production migrations without explicit owner approval.
 
-## Deployment topology
-Browser → GitHub Pages (static frontend) → Render (HTTPS API) → Neon Postgres.
-- Frontend uses `output: "export"`; no Next.js server runtime, server actions, or request-time SSR.
-- Set `NEXT_PUBLIC_BASE_PATH=/freelance` for the GitHub Pages project URL; leave empty for a root/custom domain.
-- Render API binds to `PORT`, exposes `/health`, and uses explicit CORS origin allowlisting.
-- Neon connection strings remain in Render secrets only.
-- No hosted services, deployment activation, DNS, secrets, or production resources without explicit owner approval.
+## Deployment
+Browser → GitHub Pages static frontend → Render API → Neon Postgres. No browser secrets or direct database access. GitHub Pages deployment and Render service are not activated.
 
 ## Setup and checks
-- Copy `apps/api/.env.example` to `apps/api/.env`; copy `apps/web/.env.example` to `apps/web/.env.local`.
-- Apply migrations `0001` through `0004` to a disposable local database.
+- Apply migrations 0001–0005 to a disposable local PostgreSQL database.
+- Provision test roles with `apps/api/src/db/tests/roles.setup.sql` only in disposable databases.
 - `npm install`; `npm run dev`; `npm run dev:api`
 - `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`
 - `docker build -t freelance-api .`
 
-## Database and authorization rules
-- The browser never connects directly to Postgres. All queries go through the API.
-- Better Auth uses a dedicated `AUTH_DATABASE_URL`; profile/business queries use the `DATABASE_URL` runtime role. In production these must be separate least-privilege credentials; migrations use a separate owner role.
-- Set only transaction-local `app.user_id` after server-side authentication; never derive it from request input.
-- Never trust `app.is_admin` or `app.is_service` custom settings. Admin membership comes from the protected `app_admin_users` table; service writes require effective PostgreSQL role `freelance_service`.
-- The runtime role must not own tables, have `BYPASSRLS`, or be a member of the service role.
-- Runtime grants are column-limited: profile kind/owner, job owner, proposal owner/content, and proposal status on insert are not client-controlled; only approved update columns are granted.
-- Database triggers enforce job/proposal state transitions. Proposal acceptance atomically rejects other open proposals and marks the job filled.
-- Job mutation routes acquire a transaction-scoped advisory lock per job before changing job/proposal state, serializing application-level submission, cancellation, and acceptance operations.
-- Private profiles are visible to the other party only after a proposal or contract relationship exists.
-- Set user identity transaction-locally inside each transaction. Never use persistent session settings with pooled connections.
-- RLS is defense in depth, not a substitute for API authorization, input validation, or explicit field-level update allowlists.
+## Database and authorization
+- Browser never connects to Postgres.
+- Better Auth uses `AUTH_DATABASE_URL`; marketplace API uses `DATABASE_URL`; migrations use a separate owner.
+- Set only transaction-local `app.user_id` after server-side authentication.
+- Never trust `app.is_admin` or `app.is_service` custom settings.
+- Runtime role must not own tables, have BYPASSRLS, or be a member of service role.
+- Use explicit input allowlists and column grants. DB functions enforce contract creation, acceptance, mutual completion, and review invariants.
+- RLS is defense in depth, not API authorization replacement.
 
 ## Authentication launch gates
-- Email verification, resend, and password recovery delivery are not configured. Registration is development/staging only.
-- Production auth is blocked in the API until email verification and recovery delivery exist.
-- Production auth also requires custom HTTPS frontend/API subdomains under one `PUBLIC_SITE_DOMAIN`; default GitHub Pages and Render hostnames are cross-site.
-- Do not provision custom domains, mail providers, or hosted infrastructure without explicit owner approval.
-
-## Conventions and hard rules
-- One backlog task per branch and PR; conventional commits; strict TypeScript.
-- Never commit secrets, keys, tokens, or real user payment data.
-- No production migrations, infrastructure changes, production deploys, DNS/secrets changes, spending, paid APIs, or enabled integrations without explicit owner approval.
-- Do not claim tests pass unless actually run and observed.
+Email verification, resend, and password recovery are not configured. Production auth requires those flows, custom same-site HTTPS frontend/API domains, and reviewed least-privilege database roles.
 
 ## Workflow
-Read this file, `improvement.md`, and `PROJECT_STATUS.md`; check open PRs and latest main. One task per branch and PR. CI must be green. A task is done only when lint, typecheck, tests, build, acceptance criteria, security review, and docs are complete. PR description must state changes, rationale, tests, and task ID.
+Read this file, `improvement.md`, and `PROJECT_STATUS.md`. One backlog task per branch and PR; conventional commits; strict TypeScript; green CI required. Do not claim tests pass unless observed. Update Markdown docs in the same feature batch. Merge only after all checks pass.
 
 ## Backlog
-- **T-01 — Project foundation:** Complete; merged.
-- **T-02 — Static frontend and Render API:** Complete; PR #2 merged.
-- **T-03 — Neon schema and access control:** Complete; PR #3 merged.
-- **T-03a — Trusted database context hardening:** Complete; PR #4 merged.
-- **T-04 — Authentication and profiles:** Complete; PR #5 merged. Production email verification/recovery and custom-domain launch gates remain.
-- **T-05 — Jobs and proposals:** Complete; PR #6 merged. Job search, client job management, freelancer proposals, proposal withdrawal, and client decisions are implemented.
-- **T-06 — Contracts and reputation:** Next; create validated contracts from accepted proposals, implement completion confirmation and reviews.
-- **T-07 — TRON payment verification and fee ledger:** testnet-first, allowlisted token checks, idempotency, 3% fee entries for both parties.
-- **T-08 — Admin, moderation, launch readiness:** role-protected audited operations and readiness review.
+- T-01–T-05: Complete and merged.
+- T-06: Contracts and reputation; current branch.
+- T-07: TRON testnet verification and 3% per-side fee ledger.
+- T-08: Admin/moderation and launch readiness.

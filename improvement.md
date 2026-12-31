@@ -2,60 +2,53 @@
 
 ## IMP-01 — Crypto payments require a reviewed operating model
 - **Severity:** High
-- **Finding:** Asset allowlisting, payment provider, fee basis/rounding, confirmation policy, custody/escrow responsibilities, refunds, disputes, and legal/compliance obligations are not settled.
-- **Fix:** Keep verification testnet-only and non-custodial; obtain specialist Netherlands/EU legal/compliance review and owner approval before live activation.
+- **Finding:** Token allowlist, provider, fee basis/rounding, confirmation policy, custody/escrow responsibilities, refunds, disputes, and legal obligations remain unsettled.
+- **Fix:** Keep verification testnet-only and non-custodial; obtain Netherlands/EU legal/compliance review and owner approval before live activation.
 - **Status:** Open; blocks live payment activation.
 
 ## IMP-02 — Fee policy needs explicit acceptance semantics
 - **Severity:** Medium
-- **Finding:** The 3% fee per side is the agreed initial direction, but fee base, currency conversion, rounding, payer flow, and whether fees are paid separately or deducted from proceeds are not finalized.
-- **Fix:** Present each party with an itemized quote showing contract amount, fee rate, fee amount, asset, and payment timing; record explicit acceptance before contract activation.
-- **Status:** Open; must be resolved before T-07.
+- **Finding:** 3% per side is agreed, but fee base, conversion, rounding, payer flow, and timing are not finalized.
+- **Fix:** Show itemized quotes to both parties and record explicit acceptance before contract activation/payment.
+- **Status:** Open; required before T-07.
 
 ## IMP-03 — TRON token allowlist is undecided
 - **Severity:** Medium
-- **Finding:** Multiple TRC-20 assets are intended, but exact tokens, network environments, and verification provider are unspecified.
-- **Fix:** Use a server-controlled allowlist keyed by network and token contract, with decimals and display metadata; testnet fixtures only until approval. Never infer support from arbitrary token contracts.
-- **Status:** Open; must be resolved before T-07.
+- **Fix:** Server-controlled allowlist keyed by network and token contract, with decimals and metadata; testnet fixtures only until approval.
+- **Status:** Open; required before T-07.
 
-## IMP-04 — Cross-origin authentication needs careful design
+## IMP-04 — Cross-origin authentication
 - **Severity:** High
-- **Finding:** GitHub Pages and Render default hostnames are different sites; cookie domain, SameSite, Secure, CSRF, CORS, and custom-domain choices affect session security.
-- **Fix:** Use custom frontend/API subdomains under one registrable site domain; keep exact origins in CORS and Better Auth trusted origins.
-- **Status:** Production guard added; custom domains still need owner selection and setup.
+- **Finding:** Default GitHub Pages and Render hostnames are different sites.
+- **Fix:** Custom frontend/API subdomains under one registrable domain; exact CORS and Better Auth trusted origins.
+- **Status:** Production guard added; custom domains not selected.
 
 ## IMP-05 — Static hosting requires a stable API origin
 - **Severity:** Medium
-- **Finding:** The frontend calls a separately hosted API; the production API URL and custom domain are not selected.
-- **Fix:** Keep the API URL build-time configurable; settle public domains and browser cookie strategy before authentication. Do not deploy until the owner approves infrastructure.
-- **Status:** Open; no deployment activation.
+- **Status:** API URL is build-time configurable; no deployment activation or custom domains.
 
 ## IMP-06 — Database request context must be transaction-scoped
 - **Severity:** High
-- **Finding:** Row-level security uses the transaction-local `app.user_id` setting to identify the authenticated user. Connection pools can leak session state if settings persist across requests.
-- **Fix:** Set identity transaction-locally after server-side authentication; use a non-owner API role without BYPASSRLS and a separate migration owner. Run every user-scoped query in that transaction.
-- **Status:** Implemented and exercised by profile, job, and proposal integration tests; add pool-reset tests as more routes are introduced.
+- **Status:** Profile, job, proposal, and contract routes use transaction-local authenticated identity. Add pool-reset coverage as endpoints grow.
 
 ## IMP-07 — RLS behavior needs adversarial integration tests
 - **Severity:** High
-- **Finding:** Behavioral tests now cover private/public and proposal-party profile visibility, job visibility, cross-user profile/job/proposal writes, privilege spoofing, service-only writes, job/proposal lifecycle triggers, and authenticated marketplace flows, but not every policy or endpoint.
-- **Fix:** Expand disposable-Postgres integration tests for all party access paths, lifecycle mutations, cross-user reads/writes, and pooled-connection context reset.
-- **Status:** PR #6 merged with job/proposal coverage. Continue expanding tests with T-06 through T-08.
+- **Status:** T-05 covers core job/proposal flows. T-06 adds contract/review endpoint integration coverage; continue broadening policy tests.
 
-## IMP-08 — Database write policies need field-level API safeguards
+## IMP-08 — Field-level safeguards
 - **Severity:** High
-- **Finding:** RLS policies authorize rows, not individual columns. A row-level UPDATE policy alone does not prevent an API handler from accepting changes to sensitive fields such as profile role, ownership references, proposal status, or contract/payment state.
-- **Fix:** Use explicit server-side input schemas, column-level database grants, and database-enforced lifecycle transitions; keep privileged operations in dedicated service-controlled functions.
-- **Status:** Profile, job, and proposal routes use explicit field allowlists, column-limited runtime grants, per-job transaction locks, and database state triggers. Extend to contracts/payments in T-06/T-07.
+- **Status:** Profiles/jobs/proposals use allowlists and column grants. T-06 contract/review mutations are restricted to SECURITY DEFINER functions; review grants and production role setup must be reviewed before hosted use.
 
 ## IMP-09 — Custom PostgreSQL settings are not privilege credentials
 - **Severity:** High
-- **Finding:** Any database role can set arbitrary two-part custom GUCs. Treating `app.is_admin` or `app.is_service` as trusted authorization flags would let a compromised runtime query spoof privileged context.
-- **Fix:** Admin membership must come from a protected database allowlist; trusted service writes must require a distinct effective PostgreSQL role. Only the authenticated user identity remains a transaction-local application context value.
-- **Status:** Addressed by migration `0002_harden_trusted_context.sql` and PR #4; keep separate role credentials and test deployment grants before hosted use.
+- **Status:** Addressed by migration 0002 and PR #4. Maintain separate roles and test deployed grants.
 
 ## IMP-10 — Email verification and recovery flows are not configured
 - **Severity:** High
-- **Finding:** Better Auth email/password sign-up currently does not require email verification; no email delivery provider, resend flow, or password-reset flow is configured.
-- **Fix:** Select an email provider, implement verification and password-reset delivery, require verified email before public marketplace access, and test token expiry/replay behavior.
-- **Status:** Open; API blocks production authentication and public production registration must remain disabled.
+- **Status:** Open; production auth and public registration remain disabled.
+
+## IMP-11 — Contract and review lifecycle requires adversarial validation
+- **Severity:** High
+- **Finding:** Contract acceptance and mutual completion must not be spoofable by either party; reviews must not be submitted before completion or duplicated.
+- **Fix:** Use transaction-scoped identity, narrow database functions, fixed search paths, restricted EXECUTE grants, and integration tests for unauthorized acceptance, premature review, one-sided completion, and duplicate review.
+- **Status:** T-06 implementation in progress; CI pending.

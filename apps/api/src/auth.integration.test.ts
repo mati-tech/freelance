@@ -205,6 +205,59 @@ describe.skipIf(!databaseConfigured)("authentication, jobs and proposals integra
     const freelancerProposalsBody = await freelancerProposals.json() as { proposals: Array<{ id: string; status: string }> };
     expect(freelancerProposalsBody.proposals.find((proposal) => proposal.id === proposalId)?.status).toBe("accepted");
 
+    const contractCreated = await app.request(`http://localhost:4000/api/contracts/from-proposal/${proposalId}`, {
+      method: "POST", headers: clientHeaders,
+    });
+    expect(contractCreated.status).toBe(201);
+    const createdContractBody = await contractCreated.json() as { contract: { id: string; status: string } };
+    const contractId = createdContractBody.contract.id;
+    expect(createdContractBody.contract.status).toBe("pending");
+
+    const duplicateContract = await app.request(`http://localhost:4000/api/contracts/from-proposal/${proposalId}`, {
+      method: "POST", headers: clientHeaders,
+    });
+    expect(duplicateContract.status).toBe(409);
+    const clientCannotAccept = await app.request(`http://localhost:4000/api/contracts/${contractId}/accept`, {
+      method: "POST", headers: clientHeaders,
+    });
+    expect(clientCannotAccept.status).toBe(403);
+    const freelancerAccepts = await app.request(`http://localhost:4000/api/contracts/${contractId}/accept`, {
+      method: "POST", headers: freelancerHeaders,
+    });
+    expect(freelancerAccepts.status).toBe(200);
+    expect(((await freelancerAccepts.json()) as { contract: { status: string } }).contract.status).toBe("active");
+
+    const prematureReview = await app.request(`http://localhost:4000/api/contracts/${contractId}/reviews`, {
+      method: "POST", headers: clientHeaders, body: JSON.stringify({ rating: 5, comment: "Excellent" }),
+    });
+    expect(prematureReview.status).toBe(404);
+
+    const clientConfirms = await app.request(`http://localhost:4000/api/contracts/${contractId}/confirm-completion`, {
+      method: "POST", headers: clientHeaders,
+    });
+    expect(clientConfirms.status).toBe(200);
+    expect(((await clientConfirms.json()) as { contract: { status: string } }).contract.status).toBe("active");
+    const freelancerConfirms = await app.request(`http://localhost:4000/api/contracts/${contractId}/confirm-completion`, {
+      method: "POST", headers: freelancerHeaders,
+    });
+    expect(freelancerConfirms.status).toBe(200);
+    expect(((await freelancerConfirms.json()) as { contract: { status: string } }).contract.status).toBe("completed");
+
+    const clientReview = await app.request(`http://localhost:4000/api/contracts/${contractId}/reviews`, {
+      method: "POST", headers: clientHeaders,
+      body: JSON.stringify({ rating: 5, comment: "Excellent delivery and communication." }),
+    });
+    expect(clientReview.status).toBe(201);
+    const freelancerReview = await app.request(`http://localhost:4000/api/contracts/${contractId}/reviews`, {
+      method: "POST", headers: freelancerHeaders,
+      body: JSON.stringify({ rating: 4, comment: "Clear requirements and prompt feedback." }),
+    });
+    expect(freelancerReview.status).toBe(201);
+    const duplicateReview = await app.request(`http://localhost:4000/api/contracts/${contractId}/reviews`, {
+      method: "POST", headers: clientHeaders, body: JSON.stringify({ rating: 5 }),
+    });
+    expect(duplicateReview.status).toBe(409);
+
     const clientSignout = await app.request("http://localhost:4000/api/auth/sign-out", {
       method: "POST",
       headers: clientHeaders,

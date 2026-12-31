@@ -5,30 +5,21 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 ## Current implementation
 - Static Next.js + TypeScript frontend for GitHub Pages.
 - Hono + TypeScript API for Render.
-- Neon/PostgreSQL schema with row-level security and separate authentication/runtime database roles.
+- PostgreSQL schema with row-level security and separate authentication/runtime database roles.
 - Better Auth email/password registration and protected profiles.
-- Client job creation, publishing, pausing/cancelling, public search, freelancer proposals, client review, and proposal acceptance.
-- Acceptance closes the job and rejects competing open proposals in one database transaction.
-- No contract creation, payment verification, custody, or escrow yet.
+- Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
+- Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and post-completion mutual reviews.
+- No payment verification, custody, or escrow.
 
 ## Architecture
-Browser → GitHub Pages (static frontend) → Render (API) → Neon Postgres.
-
-The browser never connects directly to the database. Keep database URLs, auth secrets, and any future payment credentials on the API only.
+Browser → GitHub Pages (static frontend) → Render (API) → Neon Postgres. The browser never connects directly to the database. Database URLs, auth secrets, and future payment credentials stay on the API.
 
 ## Local development
-1. Install Node.js 22+ and PostgreSQL 17+ (or use a disposable test database).
-2. Copy `apps/api/.env.example` to `apps/api/.env`.
-3. Copy `apps/web/.env.example` to `apps/web/.env.local`.
-4. Configure local auth/runtime database URLs and the Better Auth secret as described in [authentication](docs/authentication.md).
-5. Apply migrations `0001` through `0004` from `apps/api/src/db/migrations` to a disposable local database.
-6. Start the API and frontend from the repository root:
-
-```bash
-npm install
-npm run dev:api
-npm run dev
-```
+1. Install Node.js 22+ and PostgreSQL 17+.
+2. Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`.
+3. Configure local auth/runtime database URLs and Better Auth secret as described in [authentication](docs/authentication.md).
+4. Apply migrations 0001–0005 to a disposable database, then run `apps/api/src/db/tests/roles.setup.sql`.
+5. Run `npm install`, `npm run dev:api`, and `npm run dev`.
 
 ## Validation
 ```bash
@@ -38,16 +29,16 @@ npm test
 npm run build
 docker build -t freelance-api .
 ```
-
-CI uses a disposable PostgreSQL 17 service to apply migrations, provision restricted test roles, exercise RLS policies and lifecycle triggers, and run Better Auth, profile, jobs, and proposals integration tests.
+CI applies all migrations to disposable PostgreSQL 17, tests restricted-role RLS and marketplace flows, then builds the API and static frontend.
 
 ## Documentation
 - [Project status](PROJECT_STATUS.md)
-- [Agent / engineering instructions](AGENT.md)
+- [Engineering instructions](AGENT.md)
 - [Authentication](docs/authentication.md)
 - [Database and RLS](docs/database.md)
 - [Jobs and proposals](docs/jobs-and-proposals.md)
-- [Open improvements and risks](improvement.md)
+- [Contracts and reviews](docs/contracts-and-reviews.md)
+- [Open improvements](improvement.md)
 
 ## Safety and launch gates
-Production authentication remains disabled until email verification and password-recovery delivery are implemented. Custom same-site HTTPS frontend/API domains and reviewed least-privilege hosted database roles are required before production auth. Live crypto payments remain testnet-first and disabled pending asset, fee, provider, and legal/compliance review. This MVP is not an escrow service and must not custody customer contract funds.
+Production authentication remains disabled until email verification and password-recovery delivery are implemented. Custom same-site HTTPS frontend/API domains and reviewed least-privilege hosted database roles are required before production auth. Live crypto payments remain disabled pending asset, fee, provider, and Netherlands/EU legal/compliance review. This is not an escrow service and must not custody customer contract funds.

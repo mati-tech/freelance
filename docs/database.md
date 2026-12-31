@@ -1,65 +1,36 @@
-# Database schema and access control (T-03 / T-04 / T-05)
+# Database schema and access control (T-03 through T-06)
 
-## Scope
-The versioned PostgreSQL migrations define marketplace tables, indexes, constraints, auth tables, and initial row-level security (RLS) policies:
-- Migration `0001` creates 11 marketplace tables.
-- Migration `0002` adds the private admin allowlist and hardens the trusted-service check, bringing the RLS-enabled application table count to 12.
-- Migration `0003` creates the four Better Auth tables (`user`, `session`, `account`, `verification`) with UUID IDs and links `profiles.user_id` to `user.id`. Auth tables are intentionally not RLS-enabled; access is restricted to the separate auth database role.
-- Migration `0004` enforces job/proposal lifecycle transitions, at most one accepted proposal per job, automatic rejection of competing proposals, job closure on acceptance, and private profile/job visibility between proposal parties.
+## Migration history
+- `0001_initial_schema.sql`: 11 marketplace tables, constraints, indexes, and initial RLS.
+- `0002_harden_trusted_context.sql`: protected admin allowlist and trusted service-role identity; 12 RLS-enabled marketplace/admin tables.
+- `0003_better_auth.sql`: UUID Better Auth tables and profile-user foreign key.
+- `0004_job_proposal_invariants.sql`: proposal/job lifecycle triggers, single accepted proposal per job, and visibility for proposal parties.
+- `0005_contracts_reviews.sql`: contract acceptance and mutual completion timestamps, safe SECURITY DEFINER functions, and one-review-per-party enforcement through the existing unique constraint.
 
-This is a schema and authorization foundation, not a complete application security implementation. It does not create a hosted Neon project, configure production roles/grants, or run against any remote database. It does not implement payment verification, custody, or escrow.
+## Contract lifecycle
+1. The client can create a contract only from a proposal already marked accepted and owned by that client. The database copies the agreed amount and currency from the accepted proposal; clients cannot submit altered contract terms through this endpoint.
+2. The new contract is `pending`. Only the freelancer can accept it; acceptance records `freelancer_accepted_at` and `started_at`, moving it to `active`.
+3. Either party can confirm completion once. The contract remains active after the first confirmation and becomes completed only after both client and freelancer confirmations are recorded.
+4. Only after completion can either party submit one 1–5 star review of the other party. A unique constraint prevents duplicate reviews by the same reviewer on the same contract.
 
-## Validation
-Pull-request CI starts an ephemeral PostgreSQL 17 service, applies all four migrations, verifies RLS is enabled on all 12 marketplace/admin tables, provisions restricted non-owner roles, and runs:
-- `apps/api/src/db/tests/rls.integration.sql` for row visibility, cross-user writes, column grants, admin/service privilege spoofing, job visibility, proposal access, state-transition triggers, and acceptance side effects;
-- `apps/api/src/auth.integration.test.ts` for Better Auth sign-up/session, profile creation/update, private-profile party visibility, job creation/publishing/search, proposal submission/duplicate rejection, client acceptance, and sign-out using separate restricted auth and app database roles.
+The API calls narrow SECURITY DEFINER functions that verify the authenticated profile from transaction-local `app.user_id`. The functions have a fixed search path and EXECUTE is revoked from PUBLIC; the restricted runtime role receives explicit EXECUTE grants in the role setup. Contract and review writes do not grant the ordinary runtime role direct table INSERT/UPDATE privileges. Production role provisioning must reproduce these grants after review.
 
-These tests cover core policy and endpoint paths, not every possible operation. Expand them as new tables and endpoints are introduced.
+## RLS and validation
+The API reads contracts only for their client/freelancer parties. Reviews are public-readable under the initial schema; creation is performed by the database function, which verifies completion and party identity. Pull-request CI applies migrations 0001–0005 to disposable PostgreSQL 17, provisions separate app/auth/service roles, and runs marketplace integration tests.
 
-## Apply locally
-Use a disposable local PostgreSQL database only:
-
+## Local disposable database
+Apply migrations in numeric order:
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0001_initial_schema.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0002_harden_trusted_context.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0003_better_auth.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/migrations/0004_job_proposal_invariants.sql
+for migration in apps/api/src/db/migrations/000*.sql; do
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+done
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/src/db/tests/roles.setup.sql
 ```
+Never run this against a hosted or production database without a separately approved migration plan. No production migration is part of this task.
 
-For CI-style restricted-role tests, run `roles.setup.sql` first in a disposable database, then run `rls.integration.sql`. The setup script uses test-only credentials and must never be used for production.
-
-Do not point these commands at production. Production migrations require a separately reviewed release plan and explicit owner approval.
-
-## Identity and RLS contract
-- The browser never connects directly to Postgres. All queries go through the API.
-- Better Auth uses a dedicated `AUTH_DATABASE_URL` to access only its four auth tables. The API uses `DATABASE_URL` for marketplace queries. In production these must be separate restricted credentials; migrations use a separate owner role.
-- After authenticating a request, the API must set transaction-local `app.user_id` to the verified auth subject before querying user-scoped rows. Never derive it from request input.
-- Profile, job, and proposal routes use a transaction-scoped helper that sets `app.user_id`, runs the query, and commits/rolls back before returning the connection to the pool.
-- Job creation/submission, job status updates, and proposal decisions acquire a transaction-scoped PostgreSQL advisory lock keyed by job ID. This serializes competing API operations for the same job; the database triggers and unique index remain the final invariant enforcement.
-- `app_is_admin()` reads the private `app_admin_users` allowlist through a fixed-search-path SECURITY DEFINER function. The allowlist has RLS enabled and no end-user policies; manage it only through reviewed privileged operations.
-- `app_is_service()` checks the effective PostgreSQL role name (`current_user = 'freelance_service'`). A custom setting such as `app.is_service=true` is not trusted.
-- The API database role must not own application tables and must not have `BYPASSRLS`. Use a separate migration-owner role.
-- Runtime grants are column-limited. Profiles cannot change owner or account kind; jobs cannot change owner; proposals cannot change owner/content or set status on insert. Proposal/job state changes are validated again by database triggers.
-- On proposal acceptance, a database trigger rejects other open proposals for that job and marks the job filled in the same transaction. A partial unique index prevents more than one accepted proposal per job.
-- Private profiles are visible to the other party after a proposal or contract relationship exists. A freelancer can continue viewing a job they applied to after it is filled or paused.
-- Use transaction-local identity settings (`SET LOCAL` or `set_config(..., true)`) inside a transaction; do not leak one request's identity through a pooled connection.
-- RLS is defense in depth, not a substitute for API authorization, input validation, or field-level update allowlists.
-
-## Policy and mutation cautions
-- RLS policies constrain which rows can be read or changed; they do not restrict which columns an authorized API handler may update. Use column-level database grants in addition to strict API schemas.
-- API handlers must use strict request schemas and explicit mutable-field allowlists. Never accept client-controlled ownership IDs, role/kind changes, privileged statuses, fee amounts, payment status, chain-verification results, or audit metadata as ordinary updates.
-- Contract, payment-intent, chain-transaction, and fee-ledger writes must remain inside dedicated trusted service operations.
-- Review security-definer functions, their search paths, ownership, and EXECUTE grants before production use.
-- The migrations do not provision production database roles or grants. Create and test those separately; do not assume a generic database login is safely restricted merely because RLS is enabled.
-
-## Important invariants
-- One proposal per freelancer per job and at most one accepted proposal per job.
-- Proposal acceptance rejects other open proposals and marks the job filled; it does not create a contract.
-- Contract parties must be different profiles.
-- Reviews are one per reviewer per completed contract and ratings are 1–5.
-- Fee ledger has one row per contract side; initial rate is 300 basis points (3%). Fee base and rounding are intentionally not calculated by the migration.
-- Chain observations are idempotent on network + transaction hash + event index.
-- Token allowlisting, confirmation thresholds, wallet configuration, and live payment acceptance are not implemented here.
-
-## Next
-T-06 must turn an accepted proposal into a validated contract and add party/review lifecycle tests. T-07 must add a reviewed transaction verifier and explicit token allowlist; never trust a transaction hash supplied by the browser.
+## Security notes
+- Browser clients never connect to Postgres directly.
+- The API sets `app.user_id` only after Better Auth session verification and only transaction-locally.
+- The runtime role must be non-owner, non-superuser, without BYPASSRLS, and must not inherit the trusted service role.
+- SECURITY DEFINER functions must be reviewed as privileged API surfaces. They use a fixed search path and derive party identity from `app_current_profile_id()`, never from request-supplied profile IDs.
+- The marketplace still does not custody customer contract funds or implement payment processing/escrow.

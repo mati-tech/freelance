@@ -1,39 +1,41 @@
 # Project status
 
 **Repository:** [mati-tech/freelance](https://github.com/mati-tech/freelance)  
-**Stage:** Jobs and proposals complete; contracts/reputation next
+**Stage:** Contracts and reputation implemented in T-06 branch; CI/review pending
 
 ## Architecture
 - Static Next.js frontend → GitHub Pages (static export configured; deployment not enabled).
 - Hono / TypeScript API → Render (service not provisioned).
 - Neon Postgres → API-only database access (hosted project not provisioned).
-- Better Auth runs on the API with a separate auth database connection; profile operations use the restricted application runtime connection.
-- TRON payment integration remains unimplemented and testnet-first; live payments disabled.
+- Better Auth runs on the API with separate auth and application database connections.
+- TRON payment integration remains unimplemented; live payments disabled.
 
 ## Completed and merged
-- **T-01 — Project foundation:** merged to `main`.
-- **T-02 — Static frontend and Render API:** PR #2 merged.
-- **T-03 — Neon schema and initial RLS migration:** PR #3 merged.
-- **T-03a — Trusted database context hardening:** PR #4 merged.
-- **T-04 — Authentication and profiles:** PR #5 merged. Better Auth email/password, UUID auth schema migration `0003`, Hono auth routes, session-protected profile endpoints, explicit field allowlists, static sign-up/sign-in/profile pages, separate auth/runtime database connections, and production launch guards.
-- **T-05 — Jobs and proposals:** PR #6 merged as `b7d8ce95e3370f3459082077a0c73a3e781c1e7e`. Includes public job search, client job creation and lifecycle, freelancer proposals and withdrawal, client shortlist/accept/reject, client proposal workspace, private profile access between proposal parties, per-job advisory locks, and database-enforced state transitions. Latest CI passed lint, typecheck, all migrations, restricted-role RLS tests, marketplace integration tests, Next build, and static export.
+- **T-01:** Project foundation.
+- **T-02 (PR #2):** Static frontend and Render API scaffold.
+- **T-03 (PR #3):** Initial PostgreSQL schema and RLS.
+- **T-03a (PR #4):** Trusted database context hardening and restricted-role RLS tests.
+- **T-04 (PR #5):** Better Auth email/password, protected profiles, and production auth launch guards.
+- **T-05 (PR #6):** Public job search, client job lifecycle, freelancer proposals, client decisions, and database-enforced acceptance effects. PR #6 merged; CI passed lint, typecheck, migrations, RLS tests, marketplace tests, build, and static export.
+
+## In progress
+- **T-06 — Contracts and reputation:** Branch `feat/T-06-contracts-reputation`. Implements contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and one post-completion review per party. CI and review are pending; do not treat as merged until green.
 
 ## Next
-- **T-06 — Contract lifecycle and reviews.** Convert accepted proposals into contracts, require freelancer acceptance, implement mutual completion confirmation, and allow each party to review the other after completion.
-- **T-07 — Server-side TRON verification and fee collection.**
-- **T-08 — Admin/moderation and launch readiness.**
-- GitHub Pages / Render deployment activation remains unconfigured and unapproved.
+- **T-07:** Server-side TRON testnet verification and fee ledger, after fee basis, rounding, token allowlist, and payment UX are decided.
+- **T-08:** Admin/moderation and launch readiness.
+- Deployment activation remains unconfigured and unapproved.
 
 ## Production launch gates
-- Email verification, resend, and password-reset delivery are not configured; public registration is disabled in production.
-- Choose custom same-site HTTPS frontend/API domains under one registrable domain; default GitHub Pages and Render hostnames are rejected for production auth.
-- Provision and review separate app-runtime, auth, service, and migration database roles with least-privilege grants.
-- Complete Netherlands/EU legal and compliance review before live crypto fee collection.
+- Email verification, resend, and password-reset delivery are not configured; public production registration remains disabled.
+- Choose custom same-site HTTPS frontend/API domains; default GitHub Pages and Render hostnames are rejected for production auth.
+- Provision and review separate app-runtime, auth, service, and migration roles.
+- Complete Netherlands/EU legal/compliance review before live crypto fee collection.
 
-## Product decisions still to finalize
-- Exact TRC-20 asset allowlist and payment verification provider.
-- Fee basis, rounding, payment flow, and quote/acceptance UX.
-- Refund/dispute handling and operational support model.
+## Product decisions still open
+- Exact TRC-20 token allowlist and verification provider.
+- Fee basis, rounding, payment timing, and explicit acceptance flow for the agreed 3% per side.
+- Refund/dispute handling and support process.
 
-## Safety and infrastructure
-No hosted infrastructure, production database, secrets, custom domains, email provider, or live payment integrations are provisioned. The MVP is not an escrow service and must not hold or transfer customer contract funds. No production migration or deployment is authorized by this status update.
+## Safety
+No hosted infrastructure, production database migration, secrets, domains, email provider, or live payments were provisioned by this task. No escrow or customer-fund custody.
