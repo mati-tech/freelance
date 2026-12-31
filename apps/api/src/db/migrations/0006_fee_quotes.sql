@@ -157,7 +157,7 @@ AS $$
 DECLARE
   actor_profile uuid := app_current_profile_id();
   quote_row fee_quotes%ROWTYPE;
-  contract_status contract_status;
+  current_contract_status contract_status;
   accepted_row fee_quotes%ROWTYPE;
   ledger_row_id uuid;
 BEGIN
@@ -180,11 +180,11 @@ BEGIN
     RETURN quote_row;
   END IF;
 
-  SELECT status INTO contract_status
+  SELECT status INTO current_contract_status
   FROM contracts
   WHERE id = quote_row.contract_id;
 
-  IF contract_status IS DISTINCT FROM 'completed' THEN
+  IF current_contract_status IS DISTINCT FROM 'completed' THEN
     RAISE EXCEPTION 'fee quote contract is no longer completed'
       USING ERRCODE = 'check_violation';
   END IF;
