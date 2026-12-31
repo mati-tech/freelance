@@ -24,7 +24,8 @@
 - **T-07 — TRON verifier:** PR #9 merged. Nile-only solidified receipt verification validates successful TRC-20 transfers against an explicit allowlist, destination, and exact atomic amount.
 
 ## In progress
-- **T-09 — Public professional profile pages:** individual profile details and public reviews are implemented on `feat/T-09-public-professional-profiles`; CI is running against the latest main.
+- **T-10 — Content reporting and moderation:** implementing authenticated reports, reporter-only visibility, an admin-only moderation queue, and audit events on `feat/T-10-user-reports-moderation`.
+- **T-09 — Public professional profile pages:** PR #15 merged. Public directory, individual profiles, and public reviews are complete.
 
 ## Next
 - Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
