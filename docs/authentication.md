@@ -4,7 +4,7 @@
 - Better Auth runs inside the Hono API at `/api/auth/*`; the static frontend never handles password hashing or session signing.
 - Email/password sign-up, sign-in, session lookup, and sign-out are exposed through Better Auth.
 - Auth user, session, account, and verification records live in the Better Auth tables created by migration `0003_better_auth.sql`.
-- Better Auth IDs are UUIDs (`advanced.database.generateId: "uuid"`) to match `profiles.user_id`.
+- Better Auth IDs are UUIDs (`advanced.database.generateId: "uuid"`) to match `profiles.user_id`; PostgreSQL generates them with `gen_random_uuid()` defaults.
 - Profile routes are protected by the Better Auth session and use transaction-local `app.user_id` for every profile query.
 - Profile creation allows only `kind` and `displayName`. Profile updates use an explicit allowlist; profile role/kind, ownership, and privileged state cannot be changed through the update endpoint.
 - Hourly rate and currency must be set or cleared together.
