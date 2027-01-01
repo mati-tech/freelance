@@ -31,15 +31,15 @@
 ## Completed and merged
 - **T-13 — Professional skills and discovery:** PR #19 merged. Curated skill catalog, owner-managed profile skills, public skill display, and directory filters are complete.
 
-## In progress
-- **T-15 — Admin roles and member controls:** tiered authorization, bounded member search, audited suspension/reactivation, role assignment, and a static preview artifact workflow are under review in PR #21.
+## Completed and merged
+- **T-15 — Admin roles and member controls:** PR #21 merged. Moderator, Admin, and Super Admin tiers; bounded member search; audited suspension/reactivation; Super Admin-only role assignment; and suspended-account API enforcement are implemented. The PR preview workflow uploads a static site artifact without publishing the site.
 
 ## Next
 - Expand admin controls into profile, job, proposal, contract, payment-inspection, platform-settings, analytics, and searchable audit modules.
-- Review and merge PR #21 only after CI passes; the initial Super Admin must be provisioned out-of-band by a trusted database owner.
+- Provision the first Super Admin out-of-band through a trusted database owner; no production admin accounts are created automatically.
 - Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
 - **Launch readiness:** complete email delivery, infrastructure, legal/compliance review, and operational procedures before production.**
-- GitHub Pages / Render deployment activation remains unconfigured and unapproved.
+- GitHub Pages / Render deployment activation remains unconfigured and unapproved. The PR preview artifact is available from the GitHub Actions run and is not a public live URL.
 
 ## Production launch gates
 - Email verification, resend, and password-reset delivery are not configured; public registration is disabled in production.

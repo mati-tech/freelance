@@ -9,7 +9,7 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Better Auth email/password registration and protected profiles.
 - Client job creation, publishing, public search, freelancer proposals, and client proposal decisions.
 - Public professional directory with name/expertise search, country filtering, hourly-rate display, review summaries, and individual profile pages with public reviews.
-- Authenticated content reports for profiles, jobs, and reviews; reporter-only visibility, an allowlist-protected admin moderation queue, and a private admin control centre with marketplace aggregates and recent audit activity.
+- Authenticated content reports for profiles, jobs, and reviews; reporter-only visibility, an admin moderation queue, and a private admin control centre with marketplace aggregates, audit activity, tiered permissions, member search, and audited account suspension/reactivation.
 - Freelancer portfolio projects with public profile display and owner-only create, edit, and delete controls.
 - Curated professional skills, owner-managed skill selection, public skill display, and skill-filtered freelancer discovery.
 - Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
@@ -25,7 +25,7 @@ The browser never connects directly to the database. Keep database URLs, auth se
 2. Copy `apps/api/.env.example` to `apps/api/.env`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local`.
 4. Configure local auth/runtime database URLs and the Better Auth secret as described in [authentication](docs/authentication.md).
-5. Apply migrations `0001` through `0010` from `apps/api/src/db/migrations` to a disposable local database.
+5. Apply migrations `0001` through `0012` from `apps/api/src/db/migrations` to a disposable local database.
 6. Start the API and frontend from the repository root:
 
 ```bash
