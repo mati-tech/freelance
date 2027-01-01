@@ -182,14 +182,18 @@ export function createAdminRoutes(pool: Pool, auth: Auth): Hono {
     if (!actor) return c.json({ error: "unauthorized" }, 401);
     if (id !== null && !isUuid(id)) return c.json({ error: "invalid_skill_id" }, 400);
     const body: unknown = await c.req.json().catch(() => null);
-    if (!isRecord(body) || Object.keys(body).some((key) => !["name", "slug", "active"].includes(key))
-      || typeof body.name !== "string" || body.name.trim().length < 2 || body.name.trim().length > 64
-      || typeof body.slug !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(body.slug) || body.slug.length > 72
-      || typeof body.active !== "boolean") return c.json({ error: "invalid_skill" }, 400);
+    if (!isRecord(body)) return c.json({ error: "invalid_skill" }, 400);
+    const name = body.name;
+    const slug = body.slug;
+    const active = body.active;
+    if (Object.keys(body).some((key) => !["name", "slug", "active"].includes(key))
+      || typeof name !== "string" || name.trim().length < 2 || name.trim().length > 64
+      || typeof slug !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 72
+      || typeof active !== "boolean") return c.json({ error: "invalid_skill" }, 400);
     try {
       const result = await withUserTransaction(pool, actor, async (db) => db.query(
         "SELECT * FROM app_admin_save_skill($1::uuid, $2::text, $3::text, $4::boolean)",
-        [id, body.name.trim(), body.slug, body.active]));
+        [id, name.trim(), slug, active]));
       if (!result.rows[0]) return c.json({ error: "skill_not_found" }, 404);
       return c.json({ skill: result.rows[0] }, id === null ? 201 : 200);
     } catch (error) {
