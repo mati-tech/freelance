@@ -81,7 +81,7 @@ export default function AdminUsersPage() {
   return <main className="marketplace-page">
     <header className="profile-header">
       <Link className="wordmark" href="/">freelance<span>.</span></Link>
-      <nav className="market-nav" aria-label="Admin navigation"><Link href="/admin/">Control centre</Link><Link href="/admin/reports/">Moderation</Link><Link href="/">Marketplace</Link></nav>
+      <nav className="market-nav" aria-label="Admin navigation"><Link href="/admin/">Control centre</Link><Link href="/admin/operations/">Operations</Link><Link href="/admin/reports/">Moderation</Link><Link href="/">Marketplace</Link></nav>
     </header>
     <section className="market-content admin-moderation">
       <Link className="professional-back" href="/admin/">← Admin control centre</Link>

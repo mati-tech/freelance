@@ -70,3 +70,8 @@ GRANT EXECUTE ON FUNCTION app_is_super_admin() TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_admin_list_users(text, integer, integer) TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_admin_set_user_suspension(uuid, boolean, text) TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_admin_set_role(uuid, text) TO freelance_app_runtime;
+
+GRANT EXECUTE ON FUNCTION app_admin_list_profiles(text, integer, integer) TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_list_jobs(text, text, integer, integer) TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_list_proposals(text, text, integer, integer) TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_list_contracts(text, text, integer, integer) TO freelance_app_runtime;

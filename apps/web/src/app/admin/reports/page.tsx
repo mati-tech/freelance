@@ -112,6 +112,7 @@ export default function AdminReportsPage() {
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
         <nav className="market-nav" aria-label="Main navigation">
           <Link href="/admin/">Admin control centre</Link>
+          <Link href="/admin/operations/">Operations</Link>
           <Link href="/">Marketplace</Link>
           <Link href="/professionals/">Find talent</Link>
           <Link href="/jobs/">Find work</Link>

@@ -70,4 +70,38 @@ describe("admin control centre API", () => {
     const response = await routes.request(`/users/${targetId}/role`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "admin" }) });
     expect(response.status).toBe(403);
   });
+  it("lists private profile operations data through the audited admin function", async () => {
+    const profiles = [{ profile_id: targetId, display_name: "Private profile", visibility: "private" }];
+    const { routes, client } = harness(async (sql) => ({ rows: sql.includes("app_admin_list_profiles") ? profiles : [] }));
+    const response = await routes.request("/profiles?search=private&limit=20");
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ profiles });
+    expect(client.query.mock.calls.some(([sql, values]) => sql.includes("app_admin_list_profiles") && values?.[0] === "private")).toBe(true);
+  });
+  it("filters jobs and contracts with bounded status values", async () => {
+    const { routes, client } = harness(async () => ({ rows: [] }));
+    expect((await routes.request("/jobs?status=unknown")).status).toBe(400);
+    expect((await routes.request("/contracts?status=active&limit=25")).status).toBe(200);
+    expect(client.query.mock.calls.some(([sql, values]) => sql.includes("app_admin_list_contracts") && values?.[1] === "active")).toBe(true);
+  });
+  it("lists proposal oversight data through the admin-only database function", async () => {
+    const proposals = [{ proposal_id: targetId, job_title: "Website redesign", status: "submitted" }];
+    const { routes } = harness(async (sql) => ({ rows: sql.includes("app_admin_list_proposals") ? proposals : [] }));
+    const response = await routes.request("/proposals?status=submitted");
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ proposals });
+  });
+  it("rejects operation search bounds before querying", async () => {
+    const { routes, client } = harness(async () => ({ rows: [] }));
+    const search = "x".repeat(101);
+    expect((await routes.request("/profiles?search=" + search)).status).toBe(400);
+    expect(client.query).not.toHaveBeenCalled();
+  });
+  it("denies moderators from manager-only operational data", async () => {
+    const { routes } = harness(async (sql) => {
+      if (sql.includes("app_admin_list_jobs")) throw Object.assign(new Error("admin manager access required"), { code: "42501" });
+      return { rows: [] };
+    });
+    expect((await routes.request("/jobs")).status).toBe(403);
+  });
 });
