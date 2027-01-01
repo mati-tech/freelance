@@ -74,7 +74,8 @@ DECLARE v_actor uuid := app_current_user_id();
 BEGIN
   IF NOT app_is_admin_manager() THEN RAISE EXCEPTION 'admin manager access required' USING ERRCODE = 'insufficient_privilege'; END IF;
   IF p_target_user_id IS NULL OR p_target_user_id = v_actor THEN RAISE EXCEPTION 'cannot suspend own account' USING ERRCODE = 'check_violation'; END IF;
-  IF p_suspended IS NULL OR length(COALESCE(p_reason, '')) > 500 THEN RAISE EXCEPTION 'invalid suspension details' USING ERRCODE = 'check_violation'; END IF;
+  IF p_suspended IS NULL OR length(COALESCE(p_reason, '')) > 500
+     OR (p_suspended AND NULLIF(btrim(COALESCE(p_reason, '')), '') IS NULL) THEN RAISE EXCEPTION 'invalid suspension details' USING ERRCODE = 'check_violation'; END IF;
   IF NOT EXISTS (SELECT 1 FROM "user" WHERE id = p_target_user_id) THEN RETURN false; END IF;
   IF p_suspended AND EXISTS (SELECT 1 FROM app_admin_roles WHERE user_id = p_target_user_id AND role = 'super_admin') THEN
     RAISE EXCEPTION 'super administrators cannot be suspended by this action' USING ERRCODE = 'insufficient_privilege';
