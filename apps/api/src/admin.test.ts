@@ -112,6 +112,38 @@ describe("admin control centre API", () => {
     await expect(response.json()).resolves.toMatchObject({ fees });
     expect(client.query.mock.calls.some(([sql, values]) => sql.includes("app_admin_list_fees") && values?.[0] === "design" && values?.[1] === "due")).toBe(true);
   });
+  it("lists the managed skill catalog with bounded filters", async () => {
+    const skills = [{ id: targetId, name: "Product design", slug: "product-design", is_active: true }];
+    const { routes, client } = harness(async (sql) => ({ rows: sql.includes("app_admin_list_skills") ? skills : [] }));
+    const response = await routes.request("/skills?search=design&active=true&limit=20");
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ skills });
+    expect(client.query.mock.calls.some(([sql, values]) => sql.includes("app_admin_list_skills") && values?.[0] === "design" && values?.[1] === true)).toBe(true);
+  });
+  it("validates skill filters and rejects malformed skill writes", async () => {
+    const { routes, client } = harness(async () => ({ rows: [] }));
+    expect((await routes.request("/skills?active=maybe")).status).toBe(400);
+    const response = await routes.request("/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Invalid slug", slug: "Invalid Slug", active: true }) });
+    expect(response.status).toBe(400);
+    expect(client.query).not.toHaveBeenCalled();
+  });
+  it("creates and updates skills through audited database functions", async () => {
+    const skill = { id: targetId, name: "Product design", slug: "product-design", is_active: true };
+    const { routes, client } = harness(async (sql) => ({ rows: sql.includes("app_admin_save_skill") ? [skill] : [] }));
+    const created = await routes.request("/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: skill.name, slug: skill.slug, active: true }) });
+    expect(created.status).toBe(201);
+    const updated = await routes.request("/skills/" + targetId, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: skill.name, slug: skill.slug, active: false }) });
+    expect(updated.status).toBe(200);
+    expect(client.query.mock.calls.filter(([sql]) => sql.includes("app_admin_save_skill"))).toHaveLength(2);
+  });
+  it("denies moderators from editing the skill catalog", async () => {
+    const { routes } = harness(async (sql) => {
+      if (sql.includes("app_admin_save_skill")) throw Object.assign(new Error("admin manager access required"), { code: "42501" });
+      return { rows: [] };
+    });
+    const response = await routes.request("/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Product design", slug: "product-design", active: true }) });
+    expect(response.status).toBe(403);
+  });
   it("validates fee filters and denies moderators", async () => {
     const { routes } = harness(async (sql) => {
       if (sql.includes("app_admin_list_fees")) throw Object.assign(new Error("admin manager access required"), { code: "42501" });

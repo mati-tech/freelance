@@ -6,4 +6,4 @@ Freelancers and members with a `both` profile can select up to 20 skills. The ow
 
 Directory search accepts an optional `skill` slug, for example `/api/profiles?skill=ui-ux-design`. The catalog is available at `GET /api/profiles/skills`. Public profile skills are available at `GET /api/profiles/:id/skills`.
 
-The catalog is intentionally curated and does not expose a user-facing skill creation endpoint. New catalog entries require a reviewed migration so spelling and slug changes do not fragment search.
+The catalog remains curated rather than user-generated. Admins and Super Admins can manage entries through the audited control centre at `/admin/skills/`. Obsolete entries should be deactivated instead of deleted: this preserves historical profile associations while removing inactive skills from public discovery and new profile selections. Moderators cannot manage the catalog.
