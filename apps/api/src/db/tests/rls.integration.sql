@@ -58,6 +58,10 @@ BEGIN
   PERFORM * FROM app_admin_recent_audit_events(10);
   IF NOT app_is_super_admin() THEN RAISE EXCEPTION 'fixture should be super admin'; END IF;
   IF (SELECT count(*) FROM app_admin_list_users('', 50, 0)) <> 4 THEN RAISE EXCEPTION 'admin user list should contain four users'; END IF;
+  IF (SELECT count(*) FROM app_admin_list_profiles('', 50, 0)) <> 4 THEN RAISE EXCEPTION 'admin profile oversight should include private profiles'; END IF;
+  IF (SELECT count(*) FROM app_admin_list_jobs('', '', 50, 0)) <> 2 THEN RAISE EXCEPTION 'admin job oversight should include draft and published jobs'; END IF;
+  IF (SELECT count(*) FROM app_admin_list_proposals('', '', 50, 0)) <> 0 THEN RAISE EXCEPTION 'proposal oversight should initially be empty'; END IF;
+  IF (SELECT count(*) FROM app_admin_list_contracts('', '', 50, 0)) <> 0 THEN RAISE EXCEPTION 'contract oversight should initially be empty'; END IF;
 END
 $admin_dashboard$;
 RESET ROLE;
@@ -742,6 +746,11 @@ DO $moderator_tier$
 BEGIN
   IF NOT app_is_admin() THEN RAISE EXCEPTION 'moderator should be an admin for moderation'; END IF;
   IF app_is_admin_manager() THEN RAISE EXCEPTION 'moderator must not have account-management permissions'; END IF;
+  BEGIN
+    PERFORM * FROM app_admin_list_jobs('', '', 50, 0);
+    RAISE EXCEPTION 'moderator accessed private operational data';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   BEGIN
     PERFORM * FROM app_admin_list_users('', 50, 0);
     RAISE EXCEPTION 'moderator listed private member data';

@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { Pool } from "pg";
 import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
@@ -93,5 +93,44 @@ export function createAdminRoutes(pool: Pool, auth: Auth): Hono {
       throw error;
     }
   });
+  async function listOperations(c: Context, kind: "profiles" | "jobs" | "proposals" | "contracts") {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
+    const search = (c.req.query("search") ?? "").trim();
+    const status = c.req.query("status") ?? "";
+    const rawLimit = c.req.query("limit") ?? "50";
+    const rawOffset = c.req.query("offset") ?? "0";
+    const limit = Number(rawLimit);
+    const offset = Number(rawOffset);
+    const allowedStatuses: Record<typeof kind, string[]> = {
+      profiles: [], jobs: ["draft", "published", "paused", "filled", "cancelled"],
+      proposals: ["submitted", "shortlisted", "accepted", "rejected", "withdrawn"],
+      contracts: ["pending", "active", "completed", "cancelled"],
+    };
+    if (search.length > 100 || !/^\d+$/.test(rawLimit) || !/^\d+$/.test(rawOffset)
+      || !Number.isSafeInteger(limit) || limit < 1 || limit > 100
+      || !Number.isSafeInteger(offset) || offset < 0 || offset > 10000
+      || (status && !allowedStatuses[kind].includes(status))) return c.json({ error: "invalid_operations_query" }, 400);
+    const functions = {
+      profiles: "app_admin_list_profiles($1::text, $2::integer, $3::integer)",
+      jobs: "app_admin_list_jobs($1::text, $2::text, $3::integer, $4::integer)",
+      proposals: "app_admin_list_proposals($1::text, $2::text, $3::integer, $4::integer)",
+      contracts: "app_admin_list_contracts($1::text, $2::text, $3::integer, $4::integer)",
+    };
+    try {
+      const result = await withUserTransaction(pool, id, async (db) => kind === "profiles"
+        ? db.query("SELECT * FROM " + functions[kind], [search, limit, offset])
+        : db.query("SELECT * FROM " + functions[kind], [search, status, limit, offset]));
+      return c.json({ [kind]: result.rows, limit, offset });
+    } catch (error) {
+      if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403);
+      if (postgresCode(error) === "23514") return c.json({ error: "invalid_operations_query" }, 400);
+      throw error;
+    }
+  }
+  routes.get("/profiles", (c) => listOperations(c, "profiles"));
+  routes.get("/jobs", (c) => listOperations(c, "jobs"));
+  routes.get("/proposals", (c) => listOperations(c, "proposals"));
+  routes.get("/contracts", (c) => listOperations(c, "contracts"));
   return routes;
 }

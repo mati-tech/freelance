@@ -32,3 +32,15 @@ The pull-request preview workflow builds the static frontend and uploads the exp
 
 ## Security and payments
 The dashboard is a privileged operational tool, not a way to access passwords, session secrets, wallet keys, or recovery phrases. Payment data is inspection-only; live payment settlement remains disabled. No escrow or customer-fund custody is introduced.
+
+## Marketplace operational oversight
+
+The read-only operational screens are available at `/admin/operations/`:
+- **Profiles:** inspect profile type, visibility, country, headline, skill count, and portfolio count.
+- **Jobs:** search job title or client, filter lifecycle status, and inspect description, budget, and proposal count.
+- **Proposals:** search by job or party, filter status, and inspect cover letter and proposed amount.
+- **Contracts:** inspect contract parties, agreed amount, both completion confirmations, and counts of due fee records.
+
+The corresponding manager-only API endpoints are `GET /api/admin/profiles`, `/jobs`, `/proposals`, and `/contracts`. All accept bounded `search`, `limit` (1–100), and `offset` (0–10000) parameters; jobs, proposals, and contracts also accept their documented lifecycle `status` filters. Database SECURITY DEFINER functions independently verify the authenticated admin-manager role, apply the bounds, and record an audit event on each view. Moderators cannot access these projections.
+
+These screens are deliberately read-only. They do not edit or remove profiles, jobs, proposals, or contracts, and do not alter payment records. Any future enforcement or state-changing operation must use a separate narrowly scoped action, explicit confirmation, and an audit record.

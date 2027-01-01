@@ -11,6 +11,7 @@ A free-to-join freelance marketplace. Registration, profiles, browsing, job post
 - Public professional directory with name/expertise search, country filtering, hourly-rate display, review summaries, and individual profile pages with public reviews.
 - Authenticated content reports for profiles, jobs, and reviews; reporter-only visibility, an admin moderation queue, and a private admin control centre with marketplace aggregates, audit activity, tiered permissions, member search, and audited account suspension/reactivation.
 - Freelancer portfolio projects with public profile display and owner-only create, edit, and delete controls.
+- Admin operational oversight for profiles, jobs, proposals, and contracts with bounded search/status filters and audited read-only access.
 - Curated professional skills, owner-managed skill selection, public skill display, and skill-filtered freelancer discovery.
 - Contract creation from accepted proposals, freelancer acceptance, mutual completion confirmation, and public two-sided reviews.
 - Initial Nile-only TRC-20 solidified receipt verifier library; no payment-intent creation or payment settlement is enabled.
