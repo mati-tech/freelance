@@ -107,7 +107,7 @@ export function createAdminRoutes(pool: Pool, auth: Auth): Hono {
       proposals: ["submitted", "shortlisted", "accepted", "rejected", "withdrawn"],
       contracts: ["pending", "active", "completed", "cancelled"],
     };
-    if (search.length > 100 || !/^\\d+$/.test(rawLimit) || !/^\\d+$/.test(rawOffset)
+    if (search.length > 100 || !/^\d+$/.test(rawLimit) || !/^\d+$/.test(rawOffset)
       || !Number.isSafeInteger(limit) || limit < 1 || limit > 100
       || !Number.isSafeInteger(offset) || offset < 0 || offset > 10000
       || (status && !allowedStatuses[kind].includes(status))) return c.json({ error: "invalid_operations_query" }, 400);
