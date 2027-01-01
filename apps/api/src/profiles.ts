@@ -41,7 +41,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
          AND ($3::text = '' OR EXISTS (
            SELECT 1 FROM profile_skills ps
            JOIN skills s ON s.id = ps.skill_id
-           WHERE ps.profile_id = p.id AND s.slug = $3
+           WHERE ps.profile_id = p.id AND s.slug = $3 AND s.is_active = true
          ))
        GROUP BY p.id
        ORDER BY COUNT(r.id) DESC, p.updated_at DESC, p.id
@@ -53,7 +53,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
 
 
   routes.get("/skills", async (context) => {
-    const result = await pool.query("SELECT id, name, slug FROM skills ORDER BY name ASC");
+    const result = await pool.query("SELECT id, name, slug FROM skills WHERE is_active = true ORDER BY name ASC");
     return context.json({ skills: result.rows });
   });
 
@@ -87,7 +87,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
       if (!profile.rows[0]) return { error: "freelancer_profile_required" as const };
       const skillIds = body.skillIds as string[];
       if (skillIds.length) {
-        const found = await client.query("SELECT id FROM skills WHERE id = ANY($1::uuid[])", [skillIds]);
+        const found = await client.query("SELECT id FROM skills WHERE id = ANY($1::uuid[]) AND is_active = true", [skillIds]);
         if (found.rows.length !== skillIds.length) return { error: "unknown_skill" as const };
       }
       await client.query("DELETE FROM profile_skills WHERE profile_id = app_current_profile_id()");
@@ -117,7 +117,7 @@ export function createProfileRoutes(pool: Pool, auth: Auth) {
        JOIN skills s ON s.id = ps.skill_id
        JOIN profiles p ON p.id = ps.profile_id
        WHERE p.id = $1 AND p.visibility = 'public'
-         AND p.kind IN ('freelancer', 'both')
+         AND p.kind IN ('freelancer', 'both') AND s.is_active = true
        ORDER BY s.name ASC`,
       [profileId],
     );

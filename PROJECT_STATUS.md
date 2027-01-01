@@ -34,10 +34,11 @@
 ## Completed and merged
 - **T-15 — Admin roles and member controls:** PR #21 merged. Moderator, Admin, and Super Admin tiers; bounded member search; audited suspension/reactivation; Super Admin-only role assignment; and suspended-account API enforcement are implemented. The PR preview workflow uploads a static site artifact without publishing the site.
 - **T-16 — Marketplace operational oversight:** completed and merged in PR #22. Read-only profile, job, proposal, and contract views with audited access, status filters, and manager-only authorization.
-- **T-17 — Admin fee and payment oversight:** in progress. Read-only manager-only fee ledger, accepted quote, payment-intent, and latest chain-transaction inspection.
+- **T-17 — Admin fee and payment oversight:** completed and merged in PR #23. Read-only manager-only fee ledger, accepted quote, payment-intent, and latest chain-transaction inspection.
+- **T-18 — Admin professional skills catalog:** in progress in PR #24. Manager-only audited catalog management; deactivation preserves historical associations and removes skills from public discovery.
 
 ## Next
-- Complete CI and review T-16; next admin batches cover fee/payment inspection, platform settings, analytics, and searchable audit modules.
+- Next admin batches: broader platform settings (categories and operational configuration), analytics, and searchable audit modules.
 - Provision the first Super Admin out-of-band through a trusted database owner; no production admin accounts are created automatically.
 - Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
 - **Launch readiness:** complete email delivery, infrastructure, legal/compliance review, and operational procedures before production.**

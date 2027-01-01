@@ -620,6 +620,15 @@ BEGIN
   IF (SELECT count(*) FROM app_admin_list_fees('', '', 50, 0)) <> 2 THEN
     RAISE EXCEPTION 'admin fee oversight should include both accepted payer-side fee records';
   END IF;
+  IF (SELECT count(*) FROM app_admin_list_skills('', true, 100, 0)) < 1 THEN
+    RAISE EXCEPTION 'admin manager should see active skill catalog entries';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM app_admin_save_skill(NULL, 'CI-managed skill', 'ci-managed-skill', true)) THEN
+    RAISE EXCEPTION 'admin manager should create a skill catalog entry';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM audit_events WHERE action IN ('admin.skills_viewed', 'admin.skill_saved')) THEN
+    RAISE EXCEPTION 'skill catalog access and changes should be audited';
+  END IF;
   UPDATE content_reports
     SET status = 'resolved', moderator_note = 'Reviewed in CI.',
         reviewed_by_profile_id = app_current_profile_id(), updated_at = now()
@@ -762,6 +771,16 @@ BEGIN
   BEGIN
     PERFORM * FROM app_admin_list_users('', 50, 0);
     RAISE EXCEPTION 'moderator listed private member data';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM * FROM app_admin_list_skills('', true, 50, 0);
+    RAISE EXCEPTION 'moderator accessed the manager skill catalog';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM * FROM app_admin_save_skill(NULL, 'Forbidden skill', 'forbidden-skill', true);
+    RAISE EXCEPTION 'moderator changed the skill catalog';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END

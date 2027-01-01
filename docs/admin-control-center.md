@@ -27,6 +27,14 @@ ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin', updated_at = now();
 
 Do not expose this bootstrap operation through the public API. The initial owner UUID must be verified independently. The migration backfills any pre-existing allowlisted users as Moderators.
 
+## Managed professional skill catalog
+
+The manager-only catalog screen at `/admin/skills/` supports bounded search, filtering by active state, adding entries, editing names/slugs, and deactivating obsolete skills. Skill records are not deleted, so historical profile associations remain intact. Slugs are lowercase URL-safe identifiers and both names and slugs must be unique.
+
+The API is `GET /api/admin/skills`, `POST /api/admin/skills`, and `PATCH /api/admin/skills/:id`. Database SECURITY DEFINER functions independently require the Admin or Super Admin tier and write audit events for catalog views and changes. Moderators cannot access the manager catalog. Public discovery, public skill display, and freelancer skill selection use active catalog entries only; existing inactive associations are retained in storage and are not shown publicly.
+
+This first settings module manages the professional skills catalogue only. It does not change the 3% fee policy, fiat currency handling, crypto allowlist, or payment activation.
+
 ## Static preview
 The pull-request preview workflow builds the static frontend and uploads the exported site as an Actions artifact. It does not publish to GitHub Pages or provision Render/Neon. Publishing requires a separate explicit deployment decision and GitHub Pages configuration.
 
