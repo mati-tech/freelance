@@ -33,7 +33,8 @@
 
 ## Completed and merged
 - **T-15 — Admin roles and member controls:** PR #21 merged. Moderator, Admin, and Super Admin tiers; bounded member search; audited suspension/reactivation; Super Admin-only role assignment; and suspended-account API enforcement are implemented. The PR preview workflow uploads a static site artifact without publishing the site.
-- **T-16 — Marketplace operational oversight:** in progress. Read-only profile, job, proposal, and contract views with audited access, status filters, and manager-only authorization.
+- **T-16 — Marketplace operational oversight:** completed and merged in PR #22. Read-only profile, job, proposal, and contract views with audited access, status filters, and manager-only authorization.
+- **T-17 — Admin fee and payment oversight:** in progress. Read-only manager-only fee ledger, accepted quote, payment-intent, and latest chain-transaction inspection.
 
 ## Next
 - Complete CI and review T-16; next admin batches cover fee/payment inspection, platform settings, analytics, and searchable audit modules.

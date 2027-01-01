@@ -132,5 +132,27 @@ export function createAdminRoutes(pool: Pool, auth: Auth): Hono {
   routes.get("/jobs", (c) => listOperations(c, "jobs"));
   routes.get("/proposals", (c) => listOperations(c, "proposals"));
   routes.get("/contracts", (c) => listOperations(c, "contracts"));
+  routes.get("/fees", async (c) => {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
+    const search = (c.req.query("search") ?? "").trim();
+    const status = c.req.query("status") ?? "";
+    const rawLimit = c.req.query("limit") ?? "50";
+    const rawOffset = c.req.query("offset") ?? "0";
+    const limit = Number(rawLimit), offset = Number(rawOffset);
+    if (search.length > 100 || !/^\d+$/.test(rawLimit) || !/^\d+$/.test(rawOffset)
+      || !Number.isSafeInteger(limit) || limit < 1 || limit > 100
+      || !Number.isSafeInteger(offset) || offset < 0 || offset > 10000
+      || (status && !["due", "paid", "waived", "refunded"].includes(status))) return c.json({ error: "invalid_fee_query" }, 400);
+    try {
+      const result = await withUserTransaction(pool, id, async (db) =>
+        db.query("SELECT * FROM app_admin_list_fees($1::text, $2::text, $3::integer, $4::integer)", [search, status, limit, offset]));
+      return c.json({ fees: result.rows, limit, offset });
+    } catch (error) {
+      if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403);
+      if (postgresCode(error) === "23514") return c.json({ error: "invalid_fee_query" }, 400);
+      throw error;
+    }
+  });
   return routes;
 }

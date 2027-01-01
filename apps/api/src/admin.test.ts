@@ -104,4 +104,21 @@ describe("admin control centre API", () => {
     });
     expect((await routes.request("/jobs")).status).toBe(403);
   });
+  it("lists fee and payment verification data through the audited admin function", async () => {
+    const fees = [{ fee_id: targetId, side: "client", fee_amount_minor: 300, currency: "EUR", fee_status: "due" }];
+    const { routes, client } = harness(async (sql) => ({ rows: sql.includes("app_admin_list_fees") ? fees : [] }));
+    const response = await routes.request("/fees?status=due&search=design&limit=20");
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ fees });
+    expect(client.query.mock.calls.some(([sql, values]) => sql.includes("app_admin_list_fees") && values?.[0] === "design" && values?.[1] === "due")).toBe(true);
+  });
+  it("validates fee filters and denies moderators", async () => {
+    const { routes } = harness(async (sql) => {
+      if (sql.includes("app_admin_list_fees")) throw Object.assign(new Error("admin manager access required"), { code: "42501" });
+      return { rows: [] };
+    });
+    expect((await routes.request("/fees?status=unknown")).status).toBe(400);
+    expect((await routes.request("/fees")).status).toBe(403);
+  });
+
 });

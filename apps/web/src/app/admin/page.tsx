@@ -101,7 +101,7 @@ export default function AdminDashboardPage() {
             <h1>Control centre</h1>
             <p className="auth-description">A live operational overview of marketplace activity, moderation, contracts, and platform fees.</p>
           </div>
-          <div className="admin-report-actions"><Link className="button button-secondary" href="/admin/users/">Manage members</Link><Link className="button button-secondary" href="/admin/operations/">Marketplace oversight</Link><Link className="button button-secondary" href="/admin/reports/">Open moderation queue</Link></div>
+          <div className="admin-report-actions"><Link className="button button-secondary" href="/admin/users/">Manage members</Link><Link className="button button-secondary" href="/admin/operations/">Marketplace oversight</Link><Link className="button button-secondary" href="/admin/fees/">Fees and payments</Link><Link className="button button-secondary" href="/admin/reports/">Open moderation queue</Link></div>
         </div>
 
         {error && <div className="form-error" role="alert">{error}</div>}
