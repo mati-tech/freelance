@@ -44,3 +44,10 @@ The read-only operational screens are available at `/admin/operations/`:
 The corresponding manager-only API endpoints are `GET /api/admin/profiles`, `/jobs`, `/proposals`, and `/contracts`. All accept bounded `search`, `limit` (1–100), and `offset` (0–10000) parameters; jobs, proposals, and contracts also accept their documented lifecycle `status` filters. Database SECURITY DEFINER functions independently verify the authenticated admin-manager role, apply the bounds, and record an audit event on each view. Moderators cannot access these projections.
 
 These screens are deliberately read-only. They do not edit or remove profiles, jobs, proposals, or contracts, and do not alter payment records. Any future enforcement or state-changing operation must use a separate narrowly scoped action, explicit confirmation, and an audit record.
+
+
+## Fee and payment oversight
+
+The manager-only Fees and payments screen at /admin/fees/ shows each client-side and freelancer-side fee ledger entry, fiat fee and basis, linked quote snapshot, payment-intent status, and latest observed chain transaction status, hash, and confirmation count. Search is bounded and status filters cover due, paid, waived, and refunded records. Every query is audited by the database function.
+
+The GET /api/admin/fees endpoint is read-only and manager-only. Admins cannot use this screen to mark fees paid, waive or refund fees, create payment intents, or override chain verification. Missing quote/payment/transaction data is displayed as not yet available; this does not imply a payment has failed or succeeded. Payment settlement remains a separate future, testnet-only implementation.
