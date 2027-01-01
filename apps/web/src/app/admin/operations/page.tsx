@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 type View = "profiles" | "jobs" | "proposals" | "contracts";
 type ProfileRow = { profile_id: string; display_name: string; kind: string; visibility: string; headline: string | null; country_code: string | null; skills_count: number; portfolio_count: number; created_at: string };
