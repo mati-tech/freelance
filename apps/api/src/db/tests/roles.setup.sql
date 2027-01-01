@@ -76,3 +76,5 @@ GRANT EXECUTE ON FUNCTION app_admin_list_jobs(text, text, integer, integer) TO f
 GRANT EXECUTE ON FUNCTION app_admin_list_proposals(text, text, integer, integer) TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_admin_list_contracts(text, text, integer, integer) TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_admin_list_fees(text, text, integer, integer) TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_list_skills(text, boolean, integer, integer) TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_save_skill(uuid, text, text, boolean) TO freelance_app_runtime;
