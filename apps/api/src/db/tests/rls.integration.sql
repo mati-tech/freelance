@@ -30,6 +30,8 @@ INSERT INTO profiles (id, user_id, kind, visibility, display_name) VALUES
 
 INSERT INTO app_admin_users (user_id)
 VALUES ('20000000-0000-4000-8000-000000000003');
+INSERT INTO app_admin_roles (user_id, role) VALUES ('20000000-0000-4000-8000-000000000003', 'super_admin');
+INSERT INTO app_user_controls (user_id, suspended, reason) VALUES ('20000000-0000-4000-8000-000000000002', true, 'CI suspension fixture');
 
 -- Disposable CI fixture only; production allowlist remains empty until owner approval.
 INSERT INTO fee_asset_allowlist (
@@ -54,6 +56,8 @@ BEGIN
     RAISE EXCEPTION 'admin dashboard should count all four profiles';
   END IF;
   PERFORM * FROM app_admin_recent_audit_events(10);
+  IF NOT app_is_super_admin() THEN RAISE EXCEPTION 'fixture should be super admin'; END IF;
+  IF (SELECT count(*) FROM app_admin_list_users('', 50, 0)) <> 4 THEN RAISE EXCEPTION 'admin user list should contain four users'; END IF;
 END
 $admin_dashboard$;
 RESET ROLE;
@@ -172,6 +176,7 @@ DO $$
 DECLARE
   visible_jobs integer;
 BEGIN
+  IF NOT app_is_user_suspended() THEN RAISE EXCEPTION 'suspended user status was not enforced'; END IF;
   SELECT count(*) INTO visible_jobs FROM jobs;
   IF visible_jobs <> 1 THEN
     RAISE EXCEPTION 'freelancer should see only published jobs, saw %', visible_jobs;
@@ -728,4 +733,19 @@ BEGIN
 END
 $$;
 
+INSERT INTO app_admin_users (user_id) VALUES ('20000000-0000-4000-8000-000000000004');
+INSERT INTO app_admin_roles (user_id, role) VALUES ('20000000-0000-4000-8000-000000000004', 'moderator');
+SET LOCAL ROLE freelance_app_runtime;
+SELECT set_config('app.user_id', '20000000-0000-4000-8000-000000000004', true);
+DO $moderator_tier$
+BEGIN
+  IF NOT app_is_admin() THEN RAISE EXCEPTION 'moderator should be an admin for moderation'; END IF;
+  IF app_is_admin_manager() THEN RAISE EXCEPTION 'moderator must not have account-management permissions'; END IF;
+  BEGIN
+    PERFORM * FROM app_admin_list_users('', 50, 0);
+    RAISE EXCEPTION 'moderator listed private member data';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$moderator_tier$;
 ROLLBACK;

@@ -1,59 +1,97 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { getAuthenticatedUserId, withUserTransaction, type Auth } from "./request-context.js";
+import { getAuthenticatedUserId, isRecord, isUuid, withUserTransaction, type Auth } from "./request-context.js";
 
 function postgresCode(error: unknown): string | undefined {
-  return typeof error === "object" && error !== null && "code" in error
-    ? String(error.code)
-    : undefined;
+  return typeof error === "object" && error !== null && "code" in error ? String(error.code) : undefined;
 }
 
 export function createAdminRoutes(pool: Pool, auth: Auth): Hono {
   const routes = new Hono();
-
-  routes.get("/overview", async (context) => {
-    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
-    if (!userId) return context.json({ error: "unauthorized" }, 401);
-
+  routes.get("/overview", async (c) => {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
     try {
-      const result = await withUserTransaction(pool, userId, async (client) => {
-        const overview = await client.query(
-          "SELECT app_admin_dashboard_overview() AS overview",
-        );
-        const activity = await client.query(
-          "SELECT * FROM app_admin_recent_audit_events($1::integer)",
-          [10],
-        );
+      const result = await withUserTransaction(pool, id, async (db) => {
+        const overview = await db.query("SELECT app_admin_dashboard_overview() AS overview");
+        const activity = await db.query("SELECT * FROM app_admin_recent_audit_events($1::integer)", [10]);
         return { overview: overview.rows[0]?.overview ?? {}, recentActivity: activity.rows };
       });
-      return context.json(result);
-    } catch (error) {
-      if (postgresCode(error) === "42501") return context.json({ error: "forbidden" }, 403);
-      throw error;
-    }
+      return c.json(result);
+    } catch (error) { if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403); throw error; }
   });
-
-  routes.get("/audit-events", async (context) => {
-    const userId = await getAuthenticatedUserId(auth, context.req.raw.headers);
-    if (!userId) return context.json({ error: "unauthorized" }, 401);
-    const rawLimit = context.req.query("limit") ?? "50";
-    if (!/^\d+$/.test(rawLimit)) return context.json({ error: "invalid_limit" }, 400);
-    const limit = Number(rawLimit);
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
-      return context.json({ error: "invalid_limit" }, 400);
-    }
-
+  routes.get("/access", async (c) => {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
     try {
-      const events = await withUserTransaction(pool, userId, async (client) => client.query(
-        "SELECT * FROM app_admin_recent_audit_events($1::integer)",
-        [limit],
-      ));
-      return context.json({ events: events.rows });
+      const access = await withUserTransaction(pool, id, async (db) =>
+        db.query("SELECT app_is_admin() AS is_admin, app_is_admin_manager() AS is_admin_manager, app_is_super_admin() AS is_super_admin"));
+      return c.json(access.rows[0] ?? { is_admin: false, is_admin_manager: false, is_super_admin: false });
+    } catch (error) { if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403); throw error; }
+  });
+  routes.get("/audit-events", async (c) => {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
+    const raw = c.req.query("limit") ?? "50";
+    if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 100) return c.json({ error: "invalid_limit" }, 400);
+    try {
+      const events = await withUserTransaction(pool, id, async (db) => db.query("SELECT * FROM app_admin_recent_audit_events($1::integer)", [Number(raw)]));
+      return c.json({ events: events.rows });
+    } catch (error) { if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403); throw error; }
+  });
+  routes.get("/users", async (c) => {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
+    const search = (c.req.query("search") ?? "").trim();
+    const limit = Number(c.req.query("limit") ?? "50");
+    const offset = Number(c.req.query("offset") ?? "0");
+    if (search.length > 100 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100
+      || !Number.isSafeInteger(offset) || offset < 0 || offset > 10000) return c.json({ error: "invalid_user_query" }, 400);
+    try {
+      const result = await withUserTransaction(pool, id, async (db) =>
+        db.query("SELECT * FROM app_admin_list_users($1::text, $2::integer, $3::integer)", [search, limit, offset]));
+      return c.json({ users: result.rows, limit, offset });
+    } catch (error) { if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403); throw error; }
+  });
+  routes.patch("/users/:id/suspension", async (c) => {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
+    const target = c.req.param("id");
+    if (!isUuid(target)) return c.json({ error: "invalid_user_id" }, 400);
+    const body: unknown = await c.req.json().catch(() => null);
+    if (!isRecord(body) || Object.keys(body).some((key) => !["suspended", "reason"].includes(key))
+      || typeof body.suspended !== "boolean" || (body.reason !== undefined && body.reason !== null
+        && (typeof body.reason !== "string" || body.reason.trim().length > 500))) return c.json({ error: "invalid_suspension" }, 400);
+    try {
+      const result = await withUserTransaction(pool, id, async (db) => db.query(
+        "SELECT app_admin_set_user_suspension($1::uuid, $2::boolean, $3::text) AS updated",
+        [target, body.suspended, typeof body.reason === "string" ? body.reason.trim() : null]));
+      if (!result.rows[0]?.updated) return c.json({ error: "user_not_found" }, 404);
+      return c.json({ updated: true, suspended: body.suspended });
     } catch (error) {
-      if (postgresCode(error) === "42501") return context.json({ error: "forbidden" }, 403);
+      if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403);
+      if (postgresCode(error) === "23514") return c.json({ error: "suspension_not_allowed" }, 409);
       throw error;
     }
   });
-
+  routes.patch("/users/:id/role", async (c) => {
+    const id = await getAuthenticatedUserId(auth, c.req.raw.headers);
+    if (!id) return c.json({ error: "unauthorized" }, 401);
+    const target = c.req.param("id");
+    if (!isUuid(target)) return c.json({ error: "invalid_user_id" }, 400);
+    const body: unknown = await c.req.json().catch(() => null);
+    if (!isRecord(body) || Object.keys(body).length !== 1
+      || !(body.role === null || body.role === "moderator" || body.role === "admin" || body.role === "super_admin")) return c.json({ error: "invalid_admin_role" }, 400);
+    try {
+      const result = await withUserTransaction(pool, id, async (db) => db.query(
+        "SELECT app_admin_set_role($1::uuid, $2::text) AS updated", [target, body.role]));
+      if (!result.rows[0]?.updated) return c.json({ error: "user_not_found" }, 404);
+      return c.json({ updated: true, role: body.role });
+    } catch (error) {
+      if (postgresCode(error) === "42501") return c.json({ error: "forbidden" }, 403);
+      if (postgresCode(error) === "23514") return c.json({ error: "role_change_not_allowed" }, 409);
+      throw error;
+    }
+  });
   return routes;
 }
