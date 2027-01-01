@@ -55,6 +55,12 @@ export function createApp(
 ) {
   const allowedOrigins = parseTrustedOrigins(env);
   const app = new Hono();
+  app.onError((error, context) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "ACCOUNT_SUSPENDED") {
+      return context.json({ error: "account_suspended", message: "This marketplace account is suspended. Contact support if you believe this is a mistake." }, 403);
+    }
+    throw error;
+  });
   const pools: Pool[] = [];
 
   app.use("*", cors({

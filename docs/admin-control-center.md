@@ -1,23 +1,34 @@
 # Admin control centre
 
-The admin area is a private operational workspace. The frontend is static and is not a security boundary: every admin API request must authenticate the session and authorize against the private `app_admin_users` allowlist inside a user-scoped database transaction.
+## Permission tiers
+- **Moderator:** report queue and moderation actions. Cannot inspect member email addresses, suspend accounts, or grant roles.
+- **Admin:** overview, audit feed, member search, suspension/reactivation, and operational moderation.
+- **Super Admin:** all Admin capabilities plus administrator role assignment/removal.
 
-## Current capabilities
+Role membership is stored in the private `app_admin_roles` table. `app_is_admin()`, `app_is_admin_manager()`, and `app_is_super_admin()` derive authority from the authenticated user ID inside the database transaction. Browser role claims are never trusted.
 
-- `/admin/` displays aggregate counts for members, freelancer/client profiles, jobs, proposals, contracts, reviews, moderation reports, and fee-ledger statuses.
-- The dashboard shows the latest audit events without exposing event metadata payloads.
-- `GET /api/admin/overview` returns the aggregate overview and ten recent audit events.
-- `GET /api/admin/audit-events?limit=50` returns a bounded list (1–100) of audit events.
-- `/admin/reports/` remains the moderation queue.
+## Member controls
+- `GET /api/admin/users?search=&limit=50&offset=0` returns a bounded search projection of user identity and profile status. It never returns passwords, sessions, tokens, or account credentials.
+- `PATCH /api/admin/users/:id/suspension` accepts `{ "suspended": true, "reason": "..." }` or the corresponding false value to reactivate. A reason is required by the UI for suspension and limited to 500 characters.
+- `PATCH /api/admin/users/:id/role` accepts Moderator, Admin, Super Admin, or null to remove admin access. Super Admin only.
 
-Dashboard aggregates and audit reads use narrowly scoped `SECURITY DEFINER` database functions with a fixed search path. The functions check `app_is_admin()` using the authenticated transaction user ID; they do not trust browser-supplied role claims. Public execution is revoked and only the API runtime role receives execute permission. Audit responses intentionally omit the free-form metadata JSON.
+Every suspension, reactivation, and role change writes an audit event. A user cannot suspend or change their own role through these controls. A Super Admin cannot be suspended, and the final Super Admin cannot be removed. Suspended users are denied all API operations that use the shared authenticated database transaction helper; the API returns HTTP 403. Authentication secrets and credentials are not exposed.
 
-## Planned capability expansion
+## Bootstrap the first Super Admin
+No production administrator is created automatically. After identifying the trusted owner account in the database, a database owner must run a reviewed, out-of-band SQL statement using that account's exact UUID:
 
-The long-term control centre will add separate permission tiers (Super Admin, Admin, Moderator), user/profile enforcement tools, job/proposal/contract oversight, fee and payment operations, category/skill settings, reporting and analytics, and searchable audit history.
+```sql
+INSERT INTO app_admin_users (user_id) VALUES ('<trusted-user-uuid>')
+ON CONFLICT (user_id) DO NOTHING;
+INSERT INTO app_admin_roles (user_id, role)
+VALUES ('<trusted-user-uuid>', 'super_admin')
+ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin', updated_at = now();
+```
 
-High-impact actions must be separately authorized, reasoned, and audited. No admin feature may reveal passwords, authentication secrets, wallet private keys, or recovery phrases. Payment tools must remain read-only until payment settlement and compliance requirements are reviewed. Admins must not be able to move customer contract funds or create escrow custody.
+Do not expose this bootstrap operation through the public API. The initial owner UUID must be verified independently. The migration backfills any pre-existing allowlisted users as Moderators.
 
-## Access provisioning
+## Static preview
+The pull-request preview workflow builds the static frontend and uploads the exported site as an Actions artifact. It does not publish to GitHub Pages or provision Render/Neon. Publishing requires a separate explicit deployment decision and GitHub Pages configuration.
 
-The admin allowlist is private and cannot be changed through the ordinary application runtime role. Adding or removing admins requires a separately reviewed privileged database operation. No production admin accounts are provisioned by this change.
+## Security and payments
+The dashboard is a privileged operational tool, not a way to access passwords, session secrets, wallet keys, or recovery phrases. Payment data is inspection-only; live payment settlement remains disabled. No escrow or customer-fund custody is introduced.

@@ -61,3 +61,12 @@ GRANT EXECUTE ON FUNCTION app_create_fee_quote(
 -- Read-only dashboard functions perform their own allowlist check.
 GRANT EXECUTE ON FUNCTION app_admin_dashboard_overview() TO freelance_app_runtime;
 GRANT EXECUTE ON FUNCTION app_admin_recent_audit_events(integer) TO freelance_app_runtime;
+
+-- T-15 admin tiers and account enforcement are mediated by SECURITY DEFINER functions.
+GRANT EXECUTE ON FUNCTION app_is_user_suspended() TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_is_admin() TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_is_admin_manager() TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_is_super_admin() TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_list_users(text, integer, integer) TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_set_user_suspension(uuid, boolean, text) TO freelance_app_runtime;
+GRANT EXECUTE ON FUNCTION app_admin_set_role(uuid, text) TO freelance_app_runtime;

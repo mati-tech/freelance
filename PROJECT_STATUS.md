@@ -11,6 +11,7 @@
 - TRON payment integration remains testnet-only and incomplete; live payments disabled.
 
 ## Completed and merged
+- **T-14 — Admin control centre overview:** PR #20 merged. Protected dashboard metrics and a minimal audit feed.
 - **T-11 — Admin moderation dashboard:** PR #17 merged. Allowlisted moderators can review, filter, and record decisions on reports at `/admin/reports/`.
 - **T-12 — Freelancer portfolio projects:** PR #18 merged. Freelancers can manage up to 12 project summaries; public profiles display projects only when profile visibility is public.
 - **T-09 — Public professional profile pages:** PR #15 merged. Public directory, individual profiles, and public reviews are complete.
@@ -31,10 +32,11 @@
 - **T-13 — Professional skills and discovery:** PR #19 merged. Curated skill catalog, owner-managed profile skills, public skill display, and directory filters are complete.
 
 ## In progress
-- **T-14 — Admin control centre:** building protected operational overview and audit visibility on `feat/T-14-admin-control-center`.
+- **T-15 — Admin roles and member controls:** tiered authorization, bounded member search, audited suspension/reactivation, role assignment, and a static preview artifact workflow are under review in PR #21.
 
 ## Next
-- Expand admin controls with permission tiers, user/profile management, marketplace operations, and audited enforcement actions.
+- Expand admin controls into profile, job, proposal, contract, payment-inspection, platform-settings, analytics, and searchable audit modules.
+- Review and merge PR #21 only after CI passes; the initial Super Admin must be provisioned out-of-band by a trusted database owner.
 - Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
 - **Launch readiness:** complete email delivery, infrastructure, legal/compliance review, and operational procedures before production.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.

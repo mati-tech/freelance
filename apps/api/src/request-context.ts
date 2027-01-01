@@ -24,6 +24,10 @@ export async function withUserTransaction<T>(
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.user_id', $1, true)", [userId]);
+    const status = await client.query("SELECT app_is_user_suspended() AS suspended");
+    if (status.rows[0]?.suspended) {
+      throw Object.assign(new Error("This marketplace account is suspended."), { code: "ACCOUNT_SUSPENDED" });
+    }
     const result = await work(client);
     await client.query("COMMIT");
     return result;
