@@ -617,6 +617,9 @@ BEGIN
   IF (SELECT count(*) FROM content_reports WHERE id = '40000000-0000-4000-8000-000000000001') <> 1 THEN
     RAISE EXCEPTION 'admin should see the moderation queue';
   END IF;
+  IF (SELECT count(*) FROM app_admin_list_fees('', '', 50, 0)) <> 2 THEN
+    RAISE EXCEPTION 'admin fee oversight should include both accepted payer-side fee records';
+  END IF;
   UPDATE content_reports
     SET status = 'resolved', moderator_note = 'Reviewed in CI.',
         reviewed_by_profile_id = app_current_profile_id(), updated_at = now()
@@ -749,6 +752,11 @@ BEGIN
   BEGIN
     PERFORM * FROM app_admin_list_jobs('', '', 50, 0);
     RAISE EXCEPTION 'moderator accessed private operational data';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM * FROM app_admin_list_fees('', '', 50, 0);
+    RAISE EXCEPTION 'moderator accessed fee and payment oversight';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   BEGIN
