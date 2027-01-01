@@ -733,6 +733,7 @@ BEGIN
 END
 $$;
 
+RESET ROLE;
 INSERT INTO app_admin_users (user_id) VALUES ('20000000-0000-4000-8000-000000000004');
 INSERT INTO app_admin_roles (user_id, role) VALUES ('20000000-0000-4000-8000-000000000004', 'moderator');
 SET LOCAL ROLE freelance_app_runtime;
