@@ -140,7 +140,7 @@ export function createAdminRoutes(pool: Pool, auth: Auth): Hono {
     const rawLimit = c.req.query("limit") ?? "50";
     const rawOffset = c.req.query("offset") ?? "0";
     const limit = Number(rawLimit), offset = Number(rawOffset);
-    if (search.length > 100 || !/^\\d+$/.test(rawLimit) || !/^\\d+$/.test(rawOffset)
+    if (search.length > 100 || !/^\d+$/.test(rawLimit) || !/^\d+$/.test(rawOffset)
       || !Number.isSafeInteger(limit) || limit < 1 || limit > 100
       || !Number.isSafeInteger(offset) || offset < 0 || offset > 10000
       || (status && !["due", "paid", "waived", "refunded"].includes(status))) return c.json({ error: "invalid_fee_query" }, 400);
