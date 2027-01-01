@@ -111,13 +111,14 @@ export default function AdminReportsPage() {
       <header className="profile-header">
         <Link className="wordmark" href="/">freelance<span>.</span></Link>
         <nav className="market-nav" aria-label="Main navigation">
+          <Link href="/admin/">Admin control centre</Link>
           <Link href="/">Marketplace</Link>
           <Link href="/professionals/">Find talent</Link>
           <Link href="/jobs/">Find work</Link>
         </nav>
       </header>
       <section className="market-content admin-moderation">
-        <Link className="professional-back" href="/">← Marketplace</Link>
+        <Link className="professional-back" href="/admin/">← Admin control centre</Link>
         <div className="admin-moderation-heading">
           <div>
             <p className="eyebrow">Private workspace</p>

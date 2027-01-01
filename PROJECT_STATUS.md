@@ -27,10 +27,14 @@
 - **T-07 — Persisted fee quotes and payer acceptance:** PR #13 merged. Migration `0006` stores immutable quote snapshots only after mutual contract completion; authenticated parties can view and accept their own quote. Acceptance creates a linked fiat-denominated `fee_ledger` entry marked due. A TRON Nile token allowlist is present but empty by default; CI seeds only a disposable fake fixture. No quote provider, production token, payment intent, or chain settlement is enabled.
 - **T-07 — TRON verifier:** PR #9 merged. Nile-only solidified receipt verification validates successful TRC-20 transfers against an explicit allowlist, destination, and exact atomic amount.
 
+## Completed and merged
+- **T-13 — Professional skills and discovery:** PR #19 merged. Curated skill catalog, owner-managed profile skills, public skill display, and directory filters are complete.
+
 ## In progress
-- **T-13 — Professional skills and discovery:** implementing a curated skill catalog, owner-managed profile skills, and directory filters on `feat/T-13-professional-skills-discovery`.
+- **T-14 — Admin control centre:** building protected operational overview and audit visibility on `feat/T-14-admin-control-center`.
 
 ## Next
+- Expand admin controls with permission tiers, user/profile management, marketplace operations, and audited enforcement actions.
 - Approve an exchange-rate source, token allowlist, fee base, rounding and quote-expiry policy; then add Nile-only payment-intent and idempotent chain-event settlement without enabling live payments.
 - **Launch readiness:** complete email delivery, infrastructure, legal/compliance review, and operational procedures before production.**
 - GitHub Pages / Render deployment activation remains unconfigured and unapproved.
